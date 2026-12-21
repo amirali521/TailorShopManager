@@ -121,6 +121,7 @@ export const ModalSheet: React.FC<{
   children: React.ReactNode;
   footer?: React.ReactNode;
   hideClose?: boolean;
+  zIndexClass?: string;
 }> = ({
   open,
   onClose,
@@ -131,11 +132,12 @@ export const ModalSheet: React.FC<{
   children,
   footer,
   hideClose = false,
+  zIndexClass = 'z-[120]',
 }) => {
   if (!open) return null;
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 animate-tsm-in"
+      className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/45 backdrop-blur-[2px] p-3 animate-tsm-in`}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

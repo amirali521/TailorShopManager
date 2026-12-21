@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { toBlob } from 'html-to-image';
+import { toBlob, toPng } from 'html-to-image';
 import { Copy, Share2, Printer, Check, Ruler, Wrench, Loader2, X } from 'lucide-react';
 import {
   copyToClipboard,
@@ -8,7 +8,6 @@ import {
   fmtFullDate,
   fmtShortDate,
   fmtSlashDateTime,
-  formatCompactAmount,
   formatFixed2,
   formatPlainAmount,
   formatPlainQty,
@@ -311,7 +310,14 @@ export const ReceiptModal: React.FC<{
   const { ownerDisplayName, ownerPhone, ownerAddress } = useApp();
   const [copied, setCopied] = useState(false);
   const [sharingImage, setSharingImage] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [printImgUrl, setPrintImgUrl] = useState<string | null>(null);
   const captureRef = useRef<HTMLDivElement>(null);
+  const printCardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setPrintImgUrl(null);
+  }, [payload, open]);
 
   if (!payload || !open) return null;
 
@@ -394,7 +400,40 @@ export const ReceiptModal: React.FC<{
     }
   };
 
-  const handlePrint = () => {
+  const handlePrint = async () => {
+    if (printing) return;
+    setPrinting(true);
+    try {
+      const node = printCardRef.current;
+      if (node) {
+        if (typeof document !== 'undefined' && document.fonts?.ready) {
+          await document.fonts.ready;
+        }
+        const dataUrl = await toPng(node, {
+          pixelRatio: 2.5,
+          backgroundColor: '#FFFFFF',
+          cacheBust: false,
+        });
+        setPrintImgUrl(dataUrl);
+        const img = new Image();
+        img.src = dataUrl;
+        if (typeof img.decode === 'function') {
+          await img.decode().catch(() => undefined);
+        } else {
+          await new Promise<void>((resolve) => {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          });
+        }
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      } else {
+        setPrintImgUrl(null);
+      }
+    } catch {
+      setPrintImgUrl(null);
+    } finally {
+      setPrinting(false);
+    }
     window.print();
   };
 
@@ -482,14 +521,25 @@ export const ReceiptModal: React.FC<{
     return (
       <div
         key={v.id}
-        className={`flex items-baseline gap-1.5 min-w-0 py-[3px] border-b border-[#E5DAC2]/70 last:border-b-0 ${
-          wide ? 'text-[11px]' : 'text-[10.5px]'
+        className={`flex items-baseline gap-1.5 min-w-0 ${
+          wide
+            ? 'text-[10.5px] py-[2.5px] border-b border-[#EAE1CC]/60 last:border-b-0'
+            : 'text-[10.5px] py-[3px] border-b border-[#E5DAC2]/70 last:border-b-0'
         }`}
       >
-        <span className="font-medium text-[#3D372F] min-w-0 truncate" dir="auto">
+        <span
+          className={`font-medium text-[#3D372F] leading-tight ${
+            wide ? 'min-w-0 max-w-[72%] break-words' : 'min-w-0 truncate'
+          }`}
+          dir="auto"
+        >
           {v.fieldLabel}
         </span>
-        <span className="flex-1 min-w-[8px] border-b border-dotted border-[#B8A57E] self-end mb-[4px]" />
+        <span
+          className={`flex-1 border-b border-dotted border-[#B8A57E] self-end mb-[4px] ${
+            wide ? 'min-w-[16px]' : 'min-w-[8px]'
+          }`}
+        />
         <span className="font-extrabold text-[#181512] whitespace-nowrap shrink-0 tabular-nums" dir="auto">
           {val}
         </span>
@@ -498,10 +548,12 @@ export const ReceiptModal: React.FC<{
   };
 
   const renderReceiptCard = (wide = false) => {
-    const bronzeCard =
-      'print-receipt-only rounded-xl border-2 border-[#C8B183] border-t-[6px] border-t-[#8B6B3F] bg-[#FFFEFA] text-[#1B1A18] p-4 sm:p-5';
-    const b2bCard =
-      'print-receipt-only rounded-xl border border-[#BFD8D4] border-t-[6px] border-t-[#00695C] bg-white text-[#18201F] p-4 sm:p-5';
+    const bronzeCard = wide
+      ? 'print-receipt-only box-border rounded-xl border border-[#C8B183] border-t-[4px] border-t-[#8B6B3F] bg-[#FFFEFA] text-[#1B1A18] px-5 py-4'
+      : 'print-receipt-only box-border rounded-xl border-2 border-[#C8B183] border-t-[6px] border-t-[#8B6B3F] bg-[#FFFEFA] text-[#1B1A18] p-4 sm:p-5';
+    const b2bCard = wide
+      ? 'print-receipt-only box-border rounded-xl border border-[#BFD8D4] border-t-[4px] border-t-[#00695C] bg-white text-[#18201F] px-5 py-4'
+      : 'print-receipt-only box-border rounded-xl border border-[#BFD8D4] border-t-[6px] border-t-[#00695C] bg-white text-[#18201F] p-4 sm:p-5';
 
     // ===== 1. SIZING MASTER RECORD =====
     if (payload.kind === 'SIZING_TICKET') {
@@ -1319,11 +1371,12 @@ export const ReceiptModal: React.FC<{
               </button>
               <button
                 type="button"
-                onClick={handlePrint}
-                className="h-10 rounded-xl bg-gradient-to-br from-[#2B4354] to-[#1D303D] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer"
+                disabled={printing}
+                onClick={() => void handlePrint()}
+                className="h-10 rounded-xl bg-gradient-to-br from-[#2B4354] to-[#1D303D] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
               >
-                <Printer className="w-4 h-4" />
-                <span>Print</span>
+                {printing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
+                <span>{printing ? 'Preparing...' : 'Print'}</span>
               </button>
             </div>
             <div className="text-center">
@@ -1339,21 +1392,27 @@ export const ReceiptModal: React.FC<{
         </div>
       </div>
 
-      {/* Off-screen high-res capture canvas for crisp PNG image sharing */}
+      {/* Off-screen wide desktop canvas (780px) matching Android print & PNG share proportions */}
       <div
-        className="no-print fixed left-[-9999px] top-0 w-[620px] pointer-events-none"
+        className="no-print fixed left-[-9999px] top-0 w-[780px] pointer-events-none"
         aria-hidden="true"
       >
         <div ref={captureRef} className={isB2b ? 'bg-[#F4F7F6] p-3' : 'bg-[#F5F0E4] p-3'}>
-          {renderReceiptCard(true)}
+          <div ref={printCardRef} className="bg-white rounded-xl">
+            {renderReceiptCard(true)}
+          </div>
         </div>
       </div>
 
-      {/* Dedicated Single-Page Print Portal */}
+      {/* Dedicated Single-Page Print Portal (renders exact Android-style image when ready) */}
       {typeof document !== 'undefined' &&
         createPortal(
           <div className="tsm-print-portal">
-            {renderReceiptCard(true)}
+            {printImgUrl ? (
+              <img src={printImgUrl} alt={modalTitle} className="tsm-print-img" />
+            ) : (
+              renderReceiptCard(true)
+            )}
           </div>,
           document.body
         )}

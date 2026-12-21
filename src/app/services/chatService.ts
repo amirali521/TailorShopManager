@@ -27,14 +27,22 @@ export async function sendChatTextMessage(params: {
       type: 'text',
     };
     await setDoc(doc(db, 'chats', chatId, 'messages', id), msg);
-    await sendNotification({
-      targetUid: params.receiverId,
-      senderId: params.senderId,
-      senderName: params.senderName,
-      title: `New message from ${params.senderName} 📥`,
-      message: text,
-    });
+    try {
+      await sendNotification({
+        targetUid: params.receiverId,
+        senderId: params.senderId,
+        senderName: params.senderName,
+        title: `New message from ${params.senderName} 📥`,
+        message: text,
+      });
+    } catch {
+      // Never block chat delivery on notification permission error
+    }
   });
+}
+
+function stripUndefined<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
 }
 
 export async function sendSharedCustomersMessage(params: {
@@ -47,40 +55,46 @@ export async function sendSharedCustomersMessage(params: {
   await runGuarded(`chat_share_${params.receiverId}`, async () => {
     const chatId = getPairId(params.senderId, params.receiverId);
     const id = newId();
-    const customerNames = params.bundles.map((b) => b.customer.name);
+    const cleanBundles = stripUndefined(params.bundles);
+    const customerNames = cleanBundles.map((b) => b.customer.name);
     const msg: ChatMessage = {
       id,
       senderId: params.senderId,
       senderName: params.senderName,
       receiverId: params.receiverId,
-      content: `Shared body models for: ${customerNames.join(', ')}`,
+      content: `Shared body measurement cards for: ${customerNames.join(', ')}`,
       timestamp: Date.now(),
       type: 'measurements',
       customerNames,
-      sharedCustomers: params.bundles,
+      sharedCustomers: cleanBundles,
       shareStatus: 'pending',
     };
     await setDoc(doc(db, 'chats', chatId, 'messages', id), msg);
-    await sendNotification({
-      targetUid: params.receiverId,
-      senderId: params.senderId,
-      senderName: params.senderName,
-      title: 'New Sizing Cards Shared 📏',
-      message: `Shared body measurement cards for: ${customerNames.join(', ')}`,
-    });
+    try {
+      await sendNotification({
+        targetUid: params.receiverId,
+        senderId: params.senderId,
+        senderName: params.senderName,
+        title: 'New Sizing Cards Shared 📏',
+        message: `Shared body measurement cards for: ${customerNames.join(', ')}`,
+      });
+    } catch {
+      // Never fail sharing if notification write is rejected
+    }
   });
 }
 
 /**
- * Exact Android rule: accepting shared measurements upserts by ORIGINAL Firestore doc ID
- * while rewriting userId = receiverUid (setDoc merge: false). Does NOT merge by phone/name.
+ * Exact Android rule: accepting shared measurements imports ONLY customer profiles,
+ * measurement cards, and measurement values (NO ledger, orders, or payments).
+ * Upserts by ORIGINAL Firestore doc ID with userId = receiverUid.
  */
 export async function acceptSharedCustomers(params: {
   chatId: string;
   message: ChatMessage;
   receiverUid: string;
 }): Promise<void> {
-  const bundles = params.message.sharedCustomers || [];
+  const bundles = stripUndefined(params.message.sharedCustomers || []);
   await runGuarded(`accept_share_${params.message.id}`, async () => {
     const now = Date.now();
     const batch = writeBatch(db);
@@ -88,7 +102,13 @@ export async function acceptSharedCustomers(params: {
       if (bundle.customer?.id) {
         batch.set(
           doc(db, 'users', params.receiverUid, 'customers', bundle.customer.id),
-          { ...bundle.customer, userId: params.receiverUid, updatedAt: now, isSynced: true, isDeleted: false },
+          {
+            ...bundle.customer,
+            userId: params.receiverUid,
+            updatedAt: now,
+            isSynced: true,
+            isDeleted: false,
+          },
           { merge: false }
         );
       }
@@ -96,7 +116,13 @@ export async function acceptSharedCustomers(params: {
         if (!m?.id) continue;
         batch.set(
           doc(db, 'users', params.receiverUid, 'customer_measurements', m.id),
-          { ...m, userId: params.receiverUid, updatedAt: now, isSynced: true, isDeleted: false },
+          {
+            ...m,
+            userId: params.receiverUid,
+            updatedAt: now,
+            isSynced: true,
+            isDeleted: false,
+          },
           { merge: false }
         );
       }
@@ -104,7 +130,13 @@ export async function acceptSharedCustomers(params: {
         if (!v?.id) continue;
         batch.set(
           doc(db, 'users', params.receiverUid, 'measurement_values', v.id),
-          { ...v, userId: params.receiverUid, updatedAt: now, isSynced: true, isDeleted: false },
+          {
+            ...v,
+            userId: params.receiverUid,
+            updatedAt: now,
+            isSynced: true,
+            isDeleted: false,
+          },
           { merge: false }
         );
       }

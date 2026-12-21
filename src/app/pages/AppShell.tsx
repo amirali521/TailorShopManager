@@ -497,7 +497,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className="no-print fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-[150] px-4 py-2 rounded-full bg-[#181512] text-[#FBF8F3] text-xs font-semibold shadow-xl border border-[var(--tsm-primary)]/40 flex items-center gap-2 whitespace-nowrap animate-tsm-in">
+        <div className="no-print fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-[180] px-4 py-2 rounded-full bg-[#181512] text-[#FBF8F3] text-xs font-semibold shadow-xl border border-[var(--tsm-primary)]/40 flex items-center gap-2 whitespace-nowrap animate-tsm-in">
           <Check className="w-3.5 h-3.5 text-[#F0C252]" />
           <span>{toast}</span>
         </div>

@@ -74,6 +74,7 @@ export const SelectMeasurementsModal: React.FC<SelectMeasurementsModalProps> = (
       onClose={() => !isSubmitting && onClose()}
       title="Select Customer Measurements"
       maxWidth="max-w-sm"
+      zIndexClass="z-[150]"
       footer={
         <>
           <CompactButton variant="ghost" onClick={onClose} disabled={isSubmitting}>

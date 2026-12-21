@@ -177,6 +177,7 @@ html, body, #root, * {
 
   html,
   body {
+    width: auto !important;
     height: auto !important;
     min-height: 0 !important;
     overflow: visible !important;
@@ -199,12 +200,27 @@ html, body, #root, * {
     margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
+    text-align: center !important;
+  }
+
+  .tsm-print-portal .tsm-print-img {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 255mm !important;
+    object-fit: contain !important;
+    object-position: top center !important;
+    margin: 0 auto !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .tsm-print-portal .print-receipt-only {
+    box-sizing: border-box !important;
     position: static !important;
     width: 100% !important;
-    max-width: 720px !important;
+    max-width: 100% !important;
     margin: 0 auto !important;
     box-shadow: none !important;
     overflow: visible !important;

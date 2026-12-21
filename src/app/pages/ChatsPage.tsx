@@ -339,6 +339,7 @@ export const ChatsPage: React.FC = () => {
                       targetId: activePartner.uid,
                       targetName: partnerDisplayName(activePartner),
                       isSubUser,
+                      activeHelperUids: Array.from(helperUidSet),
                     });
                     showToast('B2B Partner Request sent');
                   } catch (e) {
@@ -394,8 +395,24 @@ export const ChatsPage: React.FC = () => {
 
                   if (msg.type === 'b2b_request') {
                     const inv = [...b2bInvitesSent, ...b2bInvitesReceived].find(
-                      (i) => i.id === msg.b2bInviteId || i.chatMessageId === msg.id
+                      (i) =>
+                        i.id === msg.b2bInviteId ||
+                        i.id === msg.helperInviteId ||
+                        i.chatMessageId === msg.id
                     );
+                    const fallbackInvite = inv || {
+                      id: msg.b2bInviteId || msg.helperInviteId || `${msg.senderId}_${user.uid}`,
+                      requesterId: msg.senderId,
+                      requesterName: msg.senderName,
+                      requesterShopName: msg.senderName,
+                      targetId: msg.receiverId || user.uid,
+                      targetName: ownerShopName || ownerDisplayName || 'Partner Shop',
+                      status: 'PENDING' as const,
+                      chatId,
+                      chatMessageId: msg.id,
+                      createdAt: msg.timestamp,
+                      updatedAt: msg.timestamp,
+                    };
                     return (
                       <div key={msg.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
                         <span className="text-[10px] text-[var(--tsm-on-surface-variant)] mb-0.5 px-1">
@@ -424,15 +441,17 @@ export const ChatsPage: React.FC = () => {
                             ) : mine ? (
                               <>
                                 <span>Waiting for response</span>
-                                {inv && (
-                                  <button
-                                    type="button"
-                                    onClick={() => void cancelB2bInvite(inv).then(() => showToast('Request cancelled'))}
-                                    className="underline text-[10px] cursor-pointer"
-                                  >
-                                    Cancel
-                                  </button>
-                                )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void cancelB2bInvite(fallbackInvite)
+                                      .then(() => showToast('Request cancelled'))
+                                      .catch((e) => showToast(e instanceof Error ? e.message : 'Failed to cancel'))
+                                  }
+                                  className="underline text-[10px] cursor-pointer"
+                                >
+                                  Cancel
+                                </button>
                               </>
                             ) : (
                               <div className="flex items-center gap-1.5 w-full">
@@ -441,12 +460,12 @@ export const ChatsPage: React.FC = () => {
                                   size="xs"
                                   className="flex-1"
                                   onClick={() =>
-                                    inv &&
                                     void acceptB2bInvite({
-                                      invite: inv,
+                                      invite: fallbackInvite,
                                       currentUid: user.uid,
-                                      currentDisplayName: ownerShopName,
+                                      currentDisplayName: ownerShopName || ownerDisplayName || 'Partner Shop',
                                       isSubUser,
+                                      activeHelperUids: Array.from(helperUidSet),
                                     })
                                       .then(() => showToast('B2B partner linked!'))
                                       .catch((e) => showToast(e instanceof Error ? e.message : 'Failed'))
@@ -458,7 +477,11 @@ export const ChatsPage: React.FC = () => {
                                   variant="outlined"
                                   size="xs"
                                   className="flex-1"
-                                  onClick={() => inv && void declineB2bInvite(inv).then(() => showToast('Declined'))}
+                                  onClick={() =>
+                                    void declineB2bInvite(fallbackInvite)
+                                      .then(() => showToast('Declined'))
+                                      .catch((e) => showToast(e instanceof Error ? e.message : 'Failed'))
+                                  }
                                 >
                                   Decline
                                 </CompactButton>
@@ -576,7 +599,9 @@ export const ChatsPage: React.FC = () => {
                                       chatId,
                                       message: msg,
                                       receiverUid: user.uid,
-                                    }).then(() => showToast('Sizing cards saved to Customers!'))
+                                    })
+                                      .then(() => showToast('Customer measurements saved! (No ledger imported)'))
+                                      .catch((e) => showToast(e instanceof Error ? e.message : 'Failed to save measurements'))
                                   }
                                 >
                                   Accept & Save
@@ -585,7 +610,11 @@ export const ChatsPage: React.FC = () => {
                                   variant="outlined"
                                   size="xs"
                                   className="flex-1"
-                                  onClick={() => void rejectSharedCustomers(chatId, msg.id).then(() => showToast('Declined'))}
+                                  onClick={() =>
+                                    void rejectSharedCustomers(chatId, msg.id)
+                                      .then(() => showToast('Declined'))
+                                      .catch((e) => showToast(e instanceof Error ? e.message : 'Failed to decline'))
+                                  }
                                 >
                                   Decline
                                 </CompactButton>
@@ -664,13 +693,18 @@ export const ChatsPage: React.FC = () => {
           customerMeasurements={customerMeasurements}
           measurementValues={measurementValues}
           onSend={async (bundles) => {
-            await sendSharedCustomersMessage({
-              senderId: user.uid,
-              senderName: ownerShopName || ownerDisplayName || user.displayName || 'Tailor',
-              receiverId: activePartner.uid,
-              bundles,
-            });
-            showToast(`${bundles.length} customer sizing cards sent successfully over Chat!`);
+            try {
+              await sendSharedCustomersMessage({
+                senderId: user.uid,
+                senderName: ownerShopName || ownerDisplayName || user.displayName || 'Tailor',
+                receiverId: activePartner.uid,
+                bundles,
+              });
+              showToast(`${bundles.length} customer sizing card${bundles.length === 1 ? '' : 's'} sent!`);
+            } catch (e) {
+              showToast(e instanceof Error ? e.message : 'Failed to share sizing cards');
+              throw e;
+            }
           }}
         />
       )}
@@ -682,6 +716,7 @@ export const ChatsPage: React.FC = () => {
         title="Send Helper Request"
         subtitle={activePartner ? partnerDisplayName(activePartner) : ''}
         maxWidth="max-w-sm"
+        zIndexClass="z-[150]"
         footer={
           <>
             <CompactButton variant="outlined" onClick={() => setHelperDialogOpen(false)} disabled={invBusy}>
@@ -705,6 +740,7 @@ export const ChatsPage: React.FC = () => {
                     wagePermission: invWagePerm,
                     b2bPermission: invB2bPerm,
                     isSubUser,
+                    activeB2bUids: Array.from(b2bUidSet),
                   });
                   showToast('Helper request sent');
                   setHelperDialogOpen(false);
@@ -764,6 +800,7 @@ export const ChatsPage: React.FC = () => {
         onClose={() => !reportBusy && setReportTarget({ open: false })}
         title="Report User"
         maxWidth="max-w-sm"
+        zIndexClass="z-[150]"
         footer={
           <>
             <CompactButton variant="outlined" onClick={() => setReportTarget({ open: false })} disabled={reportBusy}>

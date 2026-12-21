@@ -23,25 +23,14 @@ export async function sendHelperInvite(params: {
   wagePermission: AccessPermission;
   b2bPermission: AccessPermission;
   isSubUser: boolean;
+  activeB2bUids?: string[];
 }): Promise<void> {
   if (params.isSubUser) throw new Error('Helpers cannot invite other helpers.');
   if (params.ownerId === params.helperUid) throw new Error('You cannot invite yourself.');
+  if (params.activeB2bUids?.includes(params.helperUid)) {
+    throw new Error('This user is an active B2B partner and cannot be added as a Helper.');
+  }
   await runGuarded(`helper_invite_send_${params.helperUid}`, async () => {
-    const ownerB2b = await isUserInActiveB2bLink(params.ownerId);
-    if (ownerB2b) {
-      // Check if specifically linked with helperUid or helperUid has active B2B link
-      const q = query(collection(db, 'b2b_links'), where('participants', 'array-contains', params.helperUid));
-      const snap = await getDocs(q);
-      if (!snap.empty) {
-        throw new Error('This user is an active B2B partner and cannot be added as a Helper.');
-      }
-    } else {
-      const targetB2b = await isUserInActiveB2bLink(params.helperUid);
-      if (targetB2b) {
-        throw new Error('This user is an active B2B partner and cannot be added as a Helper.');
-      }
-    }
-
     const now = Date.now();
     const inviteId = `${params.ownerId}_${params.helperUid}`;
     const chatId = getPairId(params.ownerId, params.helperUid);
@@ -66,9 +55,8 @@ export async function sendHelperInvite(params: {
     };
 
     const combinedSummary = `Wages: ${permissionLabel(params.wagePermission)} • B2B: ${permissionLabel(params.b2bPermission)}`;
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'helper_invites', inviteId), invite);
-    batch.set(doc(db, 'chats', chatId, 'messages', messageId), {
+    await setDoc(doc(db, 'helper_invites', inviteId), invite);
+    await setDoc(doc(db, 'chats', chatId, 'messages', messageId), {
       id: messageId,
       senderId: params.ownerId,
       senderName: params.ownerShopName || params.ownerName,
@@ -81,16 +69,19 @@ export async function sendHelperInvite(params: {
       b2bPermission: params.b2bPermission,
       helperInviteId: inviteId,
     });
-    await batch.commit();
 
-    const ownerShopDisplay = params.ownerShopName || params.ownerName || 'Shop Owner';
-    await sendNotification({
-      targetUid: params.helperUid,
-      senderId: params.ownerId,
-      senderName: ownerShopDisplay,
-      title: `Helper Request from ${ownerShopDisplay}`,
-      message: `Open Chat to accept or decline (${combinedSummary}).`,
-    });
+    try {
+      const ownerShopDisplay = params.ownerShopName || params.ownerName || 'Shop Owner';
+      await sendNotification({
+        targetUid: params.helperUid,
+        senderId: params.ownerId,
+        senderName: ownerShopDisplay,
+        title: `Helper Request from ${ownerShopDisplay}`,
+        message: `Open Chat to accept or decline (${combinedSummary}).`,
+      });
+    } catch {
+      // Never fail helper invite if notification write is rejected
+    }
   });
 }
 

@@ -69,10 +69,15 @@ export async function deleteB2bCatalogItem(ownerId: string, itemId: string): Pro
   });
 }
 
-async function assertNotHelper(uid: string, label: string): Promise<void> {
-  const snap = await getDoc(doc(db, 'helper_links', uid));
-  if (snap.exists()) {
-    throw new Error(`${label} is currently an active Helper and cannot join B2B until removed from Helper mode.`);
+async function assertOwnNotHelper(myUid: string): Promise<void> {
+  try {
+    const snap = await getDoc(doc(db, 'helper_links', myUid));
+    if (snap.exists()) {
+      throw new Error('Your account is currently an active Helper and cannot join B2B until removed from Helper mode.');
+    }
+  } catch (e) {
+    if (e instanceof Error && e.message.includes('active Helper')) throw e;
+    // Ignore read errors if rule restricts helper_links lookup
   }
 }
 
@@ -83,14 +88,18 @@ export async function sendB2bInvite(params: {
   targetId: string;
   targetName: string;
   isSubUser: boolean;
+  activeHelperUids?: string[];
 }): Promise<void> {
   if (params.isSubUser) throw new Error('Helpers cannot send B2B partner requests.');
   if (params.requesterId === params.targetId) throw new Error('You cannot invite yourself.');
+  if (params.activeHelperUids?.includes(params.targetId)) {
+    throw new Error('Cannot add an active helper as a B2B partner. Remove helper role first.');
+  }
   await runGuarded(`b2b_invite_send_${params.targetId}`, async () => {
-    await assertNotHelper(params.requesterId, 'Your account');
-    await assertNotHelper(params.targetId, params.targetName || 'This user');
+    await assertOwnNotHelper(params.requesterId);
 
     const now = Date.now();
+    const myDisplay = (params.requesterShopName || params.requesterName || 'Tailor Shop').trim();
     const inviteId = `${params.requesterId}_${params.targetId}`;
     const chatId = getPairId(params.requesterId, params.targetId);
     const messageId = newId();
@@ -98,10 +107,10 @@ export async function sendB2bInvite(params: {
     const invite: B2bInvite = {
       id: inviteId,
       requesterId: params.requesterId,
-      requesterName: params.requesterName,
-      requesterShopName: params.requesterShopName,
+      requesterName: params.requesterName || myDisplay,
+      requesterShopName: myDisplay,
       targetId: params.targetId,
-      targetName: params.targetName,
+      targetName: params.targetName?.trim() || 'Partner Shop',
       status: 'PENDING',
       chatId,
       chatMessageId: messageId,
@@ -109,29 +118,32 @@ export async function sendB2bInvite(params: {
       updatedAt: now,
     };
 
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'b2b_invites', inviteId), invite);
-    batch.set(doc(db, 'chats', chatId, 'messages', messageId), {
+    // Match Android B2bController.kt sequentially: write invite first, then chat card (with both helperInviteId & b2bInviteId for Web <-> Android interop)
+    await setDoc(doc(db, 'b2b_invites', inviteId), invite);
+    await setDoc(doc(db, 'chats', chatId, 'messages', messageId), {
       id: messageId,
       senderId: params.requesterId,
-      senderName: params.requesterShopName || params.requesterName,
+      senderName: myDisplay,
       receiverId: params.targetId,
-      content: `B2B Partner Request for bills & payments`,
+      content: `B2B Ledger Request from ${myDisplay}`,
       timestamp: now,
       type: 'b2b_request',
       shareStatus: 'pending',
+      helperInviteId: inviteId,
       b2bInviteId: inviteId,
     });
-    await batch.commit();
 
-    const myDisplay = params.requesterShopName || params.requesterName || 'Partner';
-    await sendNotification({
-      targetUid: params.targetId,
-      senderId: params.requesterId,
-      senderName: myDisplay,
-      title: 'B2B Ledger Request',
-      message: `${myDisplay} wants to link for B2B material records. Open Chat to accept or decline.`,
-    });
+    try {
+      await sendNotification({
+        targetUid: params.targetId,
+        senderId: params.requesterId,
+        senderName: myDisplay,
+        title: 'B2B Ledger Request',
+        message: `${myDisplay} wants to link for B2B material records. Open Chat to accept or decline.`,
+      });
+    } catch {
+      // Never fail invite if notification write is rejected
+    }
   });
 }
 
@@ -140,42 +152,62 @@ export async function acceptB2bInvite(params: {
   currentUid: string;
   currentDisplayName: string;
   isSubUser: boolean;
+  activeHelperUids?: string[];
 }): Promise<void> {
   if (params.isSubUser) throw new Error('Helpers cannot accept B2B partner requests.');
-  if (params.invite.targetId !== params.currentUid) throw new Error('Only the invited user can accept.');
+  const otherUid = params.invite.requesterId;
+  if (!otherUid) throw new Error('Invalid B2B request.');
+  if (params.invite.targetId && params.invite.targetId !== params.currentUid) {
+    throw new Error('Only the invited user can accept.');
+  }
+  if (params.activeHelperUids?.includes(otherUid)) {
+    throw new Error('Cannot link an active helper as a B2B partner. Remove helper role first.');
+  }
   await runGuarded(`b2b_invite_accept_${params.invite.id}`, async () => {
-    await assertNotHelper(params.invite.requesterId, params.invite.requesterName || 'Requester');
-    await assertNotHelper(params.currentUid, 'Your account');
+    await assertOwnNotHelper(params.currentUid);
 
     const now = Date.now();
-    const linkId = getPairId(params.invite.requesterId, params.invite.targetId);
+    const myUid = params.currentUid;
+    const myDisplay = params.currentDisplayName?.trim() || params.invite.targetName || 'Partner Shop';
+    const otherDisplay = (params.invite.requesterShopName || params.invite.requesterName || 'Partner Shop').trim();
+    const linkId = getPairId(myUid, otherUid);
+    const partnerAId = myUid < otherUid ? myUid : otherUid;
+    const partnerBId = myUid < otherUid ? otherUid : myUid;
+    const partnerAName = myUid < otherUid ? myDisplay : otherDisplay;
+    const partnerBName = myUid < otherUid ? otherDisplay : myDisplay;
+    const inviteId = params.invite.id || `${otherUid}_${myUid}`;
+
     const link: B2bLink = {
       id: linkId,
-      partnerAId: params.invite.requesterId,
-      partnerAName: params.invite.requesterShopName || params.invite.requesterName || 'Partner Shop',
-      partnerBId: params.invite.targetId,
-      partnerBName: params.currentDisplayName || params.invite.targetName || 'Partner Shop',
-      participants: [params.invite.requesterId, params.invite.targetId],
+      partnerAId,
+      partnerAName,
+      partnerBId,
+      partnerBName,
+      participants: [partnerAId, partnerBId],
       linkedAt: now,
     };
 
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'b2b_links', linkId), link);
-    batch.set(
-      doc(db, 'b2b_invites', params.invite.id),
-      { status: 'ACCEPTED', updatedAt: now },
-      { merge: true }
-    );
-    if (params.invite.chatId && params.invite.chatMessageId) {
-      batch.set(
-        doc(db, 'chats', params.invite.chatId, 'messages', params.invite.chatMessageId),
-        { shareStatus: 'accepted' },
-        { merge: true }
-      );
+    // Match Android B2bController.kt: NEVER write to the other user's users/{otherUid} doc
+    await setDoc(doc(db, 'b2b_invites', inviteId), { status: 'ACCEPTED', updatedAt: now }, { merge: true });
+    await setDoc(doc(db, 'b2b_links', linkId), link, { merge: true });
+
+    const chatId = params.invite.chatId || linkId;
+    if (params.invite.chatMessageId) {
+      try {
+        await setDoc(
+          doc(db, 'chats', chatId, 'messages', params.invite.chatMessageId),
+          { shareStatus: 'accepted' },
+          { merge: true }
+        );
+      } catch {
+        // Ignore chat status update hiccup
+      }
     }
-    batch.set(doc(db, 'users', params.invite.requesterId), { b2bEnabled: true }, { merge: true });
-    batch.set(doc(db, 'users', params.invite.targetId), { b2bEnabled: true }, { merge: true });
-    await batch.commit();
+    try {
+      await setDoc(doc(db, 'users', myUid), { b2bEnabled: true }, { merge: true });
+    } catch {
+      // Ignore profile toggle hiccup
+    }
   });
 }
 
