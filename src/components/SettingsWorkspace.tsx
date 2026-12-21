@@ -29,7 +29,7 @@ export default function SettingsWorkspace({
   
   // Profile settings state
   const [shopName, setShopName] = useState(shopProfile.shopName || "Royal Atelier");
-  const [shopPhone, setShopPhone] = useState(shopProfile.shopPhone || "+92 300 1234567");
+  const [shopPhone, setShopPhone] = useState(shopProfile.shopPhone || "+44 20 7946 0192");
   const [shopAddress, setShopAddress] = useState(shopProfile.shopAddress || "Physical Atelier Lane, Central Hub");
   const [currency, setCurrency] = useState(shopProfile.currency || "$");
   const [logoIcon, setLogoIcon] = useState(shopProfile.logoIcon || "Scissors");
@@ -127,7 +127,7 @@ export default function SettingsWorkspace({
               required
               value={shopName}
               onChange={(e) => setShopName(e.target.value)}
-              placeholder="e.g. Royal Atelier Karachi"
+              placeholder="e.g. Heritage Savile Tailors"
               className="w-full p-2.5 bg-slate-50 border border-zinc-200 rounded-lg font-sans focus:outline-none focus:border-[#D97706]"
             />
           </div>
@@ -142,7 +142,7 @@ export default function SettingsWorkspace({
                 required
                 value={shopPhone}
                 onChange={(e) => setShopPhone(e.target.value)}
-                placeholder="e.g. +92 300 1234567"
+                placeholder="e.g. +44 20 7946 0192"
                 className="w-full p-2.5 bg-slate-50 border border-zinc-200 rounded-lg font-sans focus:outline-none"
               />
             </div>

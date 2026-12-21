@@ -46,9 +46,9 @@ export default function DesktopApp({ onBackToLanding }: DesktopAppProps) {
   const [inventory, setInventory] = useState<InventoryItem[]>([]);
   const [shopProfile, setShopProfile] = useState<ShopProfile>({
     shopName: "Golden Shears Atelier",
-    shopPhone: "+92 300 9876543",
-    shopAddress: "Bespoke Row, Artisanal Sector, Karachi",
-    currency: "₨",
+    shopPhone: "+44 20 7946 0840",
+    shopAddress: "24 Savile Row, Mayfair, London",
+    currency: "$",
     logoIcon: "Scissors",
     isConfigured: true
   });
@@ -97,9 +97,9 @@ export default function DesktopApp({ onBackToLanding }: DesktopAppProps) {
         // Initialize Shop Profile in Firestore if needed
         firebaseService.saveShopProfile(user.uid, {
           shopName: "Golden Shears Atelier",
-          shopPhone: "+92 300 9876543",
-          shopAddress: "Bespoke Row, Artisanal Sector, Karachi",
-          currency: "₨",
+          shopPhone: "+44 20 7946 0840",
+          shopAddress: "24 Savile Row, Mayfair, London",
+          currency: "$",
           logoIcon: "Scissors",
           isConfigured: true
         } as any, user.displayName || "Master Tailor", user.email || "");
@@ -187,10 +187,10 @@ export default function DesktopApp({ onBackToLanding }: DesktopAppProps) {
     } else {
       loadedCusts = [
         {
-          id: "cust-amirali",
-          name: "Amirali Khan",
-          phone: "+92 300 4584852",
-          address: "Bespoke Avenue, Block 4, Karachi",
+          id: "cust-arthur",
+          name: "Arthur Bennett",
+          phone: "+44 20 7946 0192",
+          address: "14 Burlington Gardens, Mayfair, London",
           debtDue: 120,
           paidSnapshot: 150,
           totalBilled: 270,
@@ -200,7 +200,7 @@ export default function DesktopApp({ onBackToLanding }: DesktopAppProps) {
           ],
           sizingCards: [
             {
-              id: "card-amirali-1",
+              id: "card-arthur-1",
               templateId: "shalwar_kameez",
               templateName: "Measurements / شلوار-قمیص",
               createdDate: "08 Jul, 2026",
@@ -265,8 +265,8 @@ export default function DesktopApp({ onBackToLanding }: DesktopAppProps) {
       setOrders([
         {
           id: "order-1",
-          customerId: "cust-amirali",
-          customerName: "Amirali Khan",
+          customerId: "cust-arthur",
+          customerName: "Arthur Bennett",
           clothingType: "Shalwar Kameez / شلوار قمیص",
           values: {
             length: "40.5\"",
@@ -336,9 +336,9 @@ export default function DesktopApp({ onBackToLanding }: DesktopAppProps) {
     } else {
       setShopProfile({
         shopName: "Royal Atelier",
-        shopPhone: "+92 300 9876543",
-        shopAddress: "Bespoke Row, Sector 4, Karachi, Pakistan",
-        currency: "₨",
+        shopPhone: "+44 20 7946 0840",
+        shopAddress: "24 Savile Row, Mayfair, London",
+        currency: "$",
         logoIcon: "Scissors",
         isConfigured: true
       });

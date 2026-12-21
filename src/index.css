@@ -163,36 +163,54 @@ html, body, #root, * {
   animation: tsmFadeIn 0.18s ease-out;
 }
 
+/* Print Portal: hidden on screen, sole visible element when printing */
+.tsm-print-portal {
+  display: none;
+}
+
 /* Print Styles for receipts, sizing tickets, and B2B statements */
 @media print {
+  @page {
+    size: auto;
+    margin: 10mm;
+  }
+
+  html,
   body {
-    background: #fff !important;
-    color: #000 !important;
-  }
-
-  body * {
-    visibility: hidden;
-  }
-
-  .print-receipt-only,
-  .print-receipt-only * {
-    visibility: visible !important;
-  }
-
-  .print-receipt-only {
-    position: fixed !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    border: 1px solid #222 !important;
-    background: #fff !important;
-    color: #111 !important;
-    padding: 16px !important;
-    box-shadow: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
     margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #181512 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body > *:not(.tsm-print-portal) {
+    display: none !important;
+  }
+
+  .tsm-print-portal {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .tsm-print-portal .print-receipt-only {
+    position: static !important;
+    width: 100% !important;
+    max-width: 720px !important;
+    margin: 0 auto !important;
+    box-shadow: none !important;
     overflow: visible !important;
     max-height: none !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .no-print {

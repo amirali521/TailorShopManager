@@ -12,10 +12,10 @@ import { SIZING_TEMPLATES, SizingTemplate, Customer, InventoryItem, Order, ShopP
 
 const SEED_CUSTOMERS: Customer[] = [
   {
-    id: "cust-amirali",
-    name: "Amirali Khan",
-    phone: "+92 300 4584852",
-    address: "Bespoke Avenue, Block 4, Karachi",
+    id: "cust-arthur",
+    name: "Arthur Bennett",
+    phone: "+44 20 7946 0192",
+    address: "14 Burlington Gardens, Mayfair, London",
     debtDue: 120,
     paidSnapshot: 150,
     totalBilled: 270,
@@ -25,20 +25,19 @@ const SEED_CUSTOMERS: Customer[] = [
     ],
     sizingCards: [
       {
-        id: "card-amirali-1",
-        templateId: "shalwar_kameez",
-        templateName: "Shalwar Kameez / شلوار قمیص",
+        id: "card-arthur-1",
+        templateId: "mens_suit",
+        templateName: "Bespoke Lounge Suit",
         createdDate: "08 Jul, 2026",
         fitPreference: "Regular",
         specialNotes: "Prefers wider sleeve cuffs to accommodate left-hand watch dial",
         values: {
-          length: "40.5",
+          jacket_length: "30.5",
           shoulder: "18",
-          sleeve: "24.5",
-          chest: "22.5",
-          collar: "15.5",
-          shalwar_length: "38.5",
-          shalwar_bottom: "8"
+          chest: "40",
+          sleeve_length: "24.5",
+          trouser_waist: "34",
+          trouser_length: "40.5"
         }
       }
     ]
@@ -187,9 +186,9 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
   const finalInventory = activeUser ? dbInventory : SEED_INVENTORY;
   const finalShop = (activeUser && dbShop) ? dbShop : {
     shopName: "Golden Shears Atelier",
-    shopPhone: "+92 300 9876543",
-    shopAddress: "Bespoke Row, Artisanal Sector, Karachi",
-    currency: "₨",
+    shopPhone: "+44 20 7946 0840",
+    shopAddress: "24 Savile Row, Mayfair, London",
+    currency: "$",
     logoIcon: "Scissors"
   };
   const finalTemplates = [...SIZING_TEMPLATES, ...(dbTemplates || [])];

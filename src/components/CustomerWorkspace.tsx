@@ -656,7 +656,7 @@ export default function CustomerWorkspace({
                   required
                   value={addForm.name}
                   onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
-                  placeholder="e.g. Master Amirali Khan"
+                  placeholder="e.g. Arthur Bennett"
                   className="w-full p-2.5 bg-slate-50 border border-zinc-200 rounded-lg text-xs font-sans focus:outline-none focus:border-[#D97706]"
                 />
               </div>
@@ -669,7 +669,7 @@ export default function CustomerWorkspace({
                   type="text"
                   value={addForm.phone}
                   onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })}
-                  placeholder="e.g. +92 300 1234567"
+                  placeholder="e.g. +44 20 7946 0192"
                   className="w-full p-2.5 bg-slate-50 border border-zinc-200 rounded-lg text-xs font-sans focus:outline-none focus:border-[#D97706]"
                 />
               </div>
@@ -681,7 +681,7 @@ export default function CustomerWorkspace({
                 <textarea
                   value={addForm.address}
                   onChange={(e) => setAddForm({ ...addForm, address: e.target.value })}
-                  placeholder="e.g. Street Lane, Bespoke Hub, Karachi, Pakistan"
+                  placeholder="e.g. 14 Burlington Gardens, Mayfair, London"
                   rows={2}
                   className="w-full p-2.5 bg-slate-50 border border-zinc-200 rounded-lg text-xs font-sans focus:outline-none focus:border-[#D97706]"
                 />
