@@ -48,45 +48,154 @@ html, body, #root, * {
   scrollbar-width: none; /* Firefox */
 }
 
-/* Print Styles for thermal receipt or custom docket */
+/* =====================================================================
+   Modern Bespoke Atelier Tokens (Scoped to /app TailorShopManager PWA)
+   ===================================================================== */
+.tsm-app {
+  --tsm-primary: #9E6B0D;
+  --tsm-on-primary: #FFFFFF;
+  --tsm-primary-container: #FFF0CE;
+  --tsm-on-primary-container: #2D1D00;
+  --tsm-secondary: #2F4858;
+  --tsm-secondary-container: #E5ECF0;
+  --tsm-tertiary: #1D6F51;
+  --tsm-tertiary-container: #D5F2E4;
+  --tsm-b2b-teal: #00695C;
+  --tsm-b2b-tint: #E6F2F0;
+  --tsm-b2b-border: #BFD8D4;
+  --tsm-pending-amber: #C77700;
+  --tsm-amber-tint: #FFF3DC;
+  --tsm-error: #C6362C;
+  --tsm-error-container: #FDE8E6;
+  --tsm-bg: #FBF8F3;
+  --tsm-surface: #FFFFFF;
+  --tsm-surface-variant: #F1ECE3;
+  --tsm-on-surface: #181512;
+  --tsm-on-surface-variant: #5A534A;
+  --tsm-outline: #D0C7B9;
+  --tsm-outline-variant: #E7E0D4;
+  --tsm-parchment: #FCFAF2;
+  --tsm-parchment-tint: #F5F0E4;
+
+  --grad-gold: linear-gradient(135deg, #C88B14, #945E06);
+  --grad-emerald: linear-gradient(135deg, #1F8A61, #135E42);
+  --grad-slate: linear-gradient(135deg, #36556B, #1F3647);
+  --grad-teal: linear-gradient(135deg, #00796B, #004D40);
+  --grad-amber: linear-gradient(135deg, #EA7C1F, #C45508);
+  --grad-crimson: linear-gradient(135deg, #D44338, #A3261D);
+
+  font-family: "Plus Jakarta Sans", "Noto Naskh Arabic", system-ui, sans-serif;
+  background-color: var(--tsm-bg);
+  color: var(--tsm-on-surface);
+}
+
+.tsm-app[data-theme="dark"] {
+  --tsm-primary: #F0C252;
+  --tsm-on-primary: #2F2000;
+  --tsm-primary-container: #4A3400;
+  --tsm-on-primary-container: #FFE5A3;
+  --tsm-secondary: #A7C4D4;
+  --tsm-secondary-container: #233845;
+  --tsm-tertiary: #6DD4AA;
+  --tsm-tertiary-container: #104F38;
+  --tsm-b2b-teal: #4DB6AC;
+  --tsm-b2b-tint: #102A27;
+  --tsm-b2b-border: #1E4E48;
+  --tsm-pending-amber: #F5A623;
+  --tsm-amber-tint: #3A2A10;
+  --tsm-error: #F27B72;
+  --tsm-error-container: #421916;
+  --tsm-bg: #13110E;
+  --tsm-surface: #1D1A15;
+  --tsm-surface-variant: #2A2620;
+  --tsm-on-surface: #F0ECE4;
+  --tsm-on-surface-variant: #C5BEB2;
+  --tsm-outline: #4E473D;
+  --tsm-outline-variant: #332E27;
+  --tsm-parchment: #1F1C16;
+  --tsm-parchment-tint: #28231B;
+}
+
+.tsm-font-display {
+  font-family: "Playfair Display", Georgia, serif;
+}
+
+.tsm-rtl-auto {
+  font-family: "Plus Jakarta Sans", "Noto Naskh Arabic", system-ui, sans-serif;
+}
+
+.tsm-grad-gold {
+  background: var(--grad-gold);
+  color: #FFFFFF;
+}
+
+.tsm-grad-emerald {
+  background: var(--grad-emerald);
+  color: #FFFFFF;
+}
+
+.tsm-grad-slate {
+  background: var(--grad-slate);
+  color: #FFFFFF;
+}
+
+.tsm-grad-teal {
+  background: var(--grad-teal);
+  color: #FFFFFF;
+}
+
+.tsm-grad-amber {
+  background: var(--grad-amber);
+  color: #FFFFFF;
+}
+
+.tsm-grad-crimson {
+  background: var(--grad-crimson);
+  color: #FFFFFF;
+}
+
+@keyframes tsmFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-tsm-in {
+  animation: tsmFadeIn 0.18s ease-out;
+}
+
+/* Print Styles for receipts, sizing tickets, and B2B statements */
 @media print {
   body {
     background: #fff !important;
     color: #000 !important;
   }
-  
-  /* Hide all non-printable application frames */
-  div, button, nav, section, header, footer, p, span, input, select {
-    display: none !important;
+
+  body * {
+    visibility: hidden;
   }
-  
-  /* Force receipt element to be the only visible block */
+
+  .print-receipt-only,
+  .print-receipt-only * {
+    visibility: visible !important;
+  }
+
   .print-receipt-only {
-    display: block !important;
-    position: absolute !important;
+    position: fixed !important;
     left: 0 !important;
     top: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    border: 1px solid #111 !important;
+    border: 1px solid #222 !important;
     background: #fff !important;
-    color: #000 !important;
+    color: #111 !important;
     padding: 16px !important;
     box-shadow: none !important;
     margin: 0 !important;
+    overflow: visible !important;
+    max-height: none !important;
   }
 
-  .print-receipt-only * {
-    display: block !important;
-    color: #000 !important;
-  }
-
-  /* Keep inner grid details visible during print */
-  .print-receipt-only .grid {
-    display: grid !important;
-  }
-  
-  .print-receipt-only .flex {
-    display: flex !important;
+  .no-print {
+    display: none !important;
   }
 }

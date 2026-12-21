@@ -1,0 +1,810 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { collection, onSnapshot } from 'firebase/firestore';
+import {
+  Search,
+  Send,
+  Plus,
+  X,
+  UserPlus,
+  Handshake,
+  Ban,
+  Flag,
+  CheckCircle2,
+  Store,
+} from 'lucide-react';
+import { db } from '../firebase/config';
+import { useApp } from '../context/AppContext';
+import { fmtTime, getInitials } from '../firebase/format';
+import {
+  acceptSharedCustomers,
+  blockUser,
+  rejectSharedCustomers,
+  sendChatTextMessage,
+  sendSharedCustomersMessage,
+  submitUserReport,
+  unblockUser,
+} from '../services/chatService';
+import {
+  acceptB2bInvite,
+  cancelB2bInvite,
+  declineB2bInvite,
+  sendB2bInvite,
+} from '../services/b2bService';
+import {
+  acceptHelperInvite,
+  cancelHelperInvite,
+  declineHelperInvite,
+  sendHelperInvite,
+} from '../services/helperService';
+import type {
+  AccessPermission,
+  ChatMessage,
+  DirectoryOwner,
+} from '../types/models';
+import { getPairId, permissionLabel } from '../types/models';
+import {
+  CompactButton,
+  CompactInput,
+  CompactTextarea,
+  EmptyState,
+  FilterPill24,
+  ModalSheet,
+} from '../components/CompactUI';
+import { SelectMeasurementsModal } from '../components/SelectMeasurementsModal';
+
+export const ChatsPage: React.FC = () => {
+  const {
+    user,
+    isSubUser,
+    helperLink,
+    ownerShopName,
+    ownerDisplayName,
+    directory,
+    customers,
+    customerMeasurements,
+    measurementValues,
+    allowedHelpers,
+    b2bLinks,
+    b2bInvitesSent,
+    b2bInvitesReceived,
+    helperInvitesSent,
+    helperInvitesReceived,
+    blockedUids,
+    showToast,
+  } = useApp();
+
+  const [filter, setFilter] = useState<'ALL' | 'HELPER' | 'B2B' | 'PARTNER'>('ALL');
+  const [search, setSearch] = useState('');
+  const [activePartner, setActivePartner] = useState<DirectoryOwner | null>(null);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ open: boolean; msg?: ChatMessage }>({ open: false });
+  const [reportReason, setReportReason] = useState('Spam or abuse');
+  const [reportDesc, setReportDesc] = useState('');
+  const [reportBusy, setReportBusy] = useState(false);
+
+  // Helper invite dialog
+  const [helperDialogOpen, setHelperDialogOpen] = useState(false);
+  const [invWagePerm, setInvWagePerm] = useState<AccessPermission>('ADD_ONLY');
+  const [invB2bPerm, setInvB2bPerm] = useState<AccessPermission>('NONE');
+  const [invBusy, setInvBusy] = useState(false);
+
+  const helperUidSet = useMemo(() => new Set(allowedHelpers.map((h) => h.helperUid)), [allowedHelpers]);
+  const b2bUidSet = useMemo(() => {
+    const s = new Set<string>();
+    b2bLinks.forEach((l) => {
+      if (l.partnerAId && l.partnerAId !== user?.uid) s.add(l.partnerAId);
+      if (l.partnerBId && l.partnerBId !== user?.uid) s.add(l.partnerBId);
+    });
+    return s;
+  }, [b2bLinks, user?.uid]);
+
+  const counts = useMemo(() => {
+    const all = directory.length;
+    const h = directory.filter((d) => helperUidSet.has(d.uid)).length;
+    const b = directory.filter((d) => b2bUidSet.has(d.uid)).length;
+    return { all, h, b };
+  }, [directory, helperUidSet, b2bUidSet]);
+
+  const filteredContacts = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return directory.filter((d) => {
+      if (filter === 'HELPER' && !helperUidSet.has(d.uid)) return false;
+      if (filter === 'B2B' && !b2bUidSet.has(d.uid)) return false;
+      if (filter === 'PARTNER' && (helperUidSet.has(d.uid) || b2bUidSet.has(d.uid))) return false;
+      if (!q) return true;
+      const hay = `${d.shopName || ''} ${d.ownerName || ''} ${d.personalName || ''} ${d.phone || ''} ${d.personalPhone || ''} ${d.email || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [directory, filter, search, helperUidSet, b2bUidSet]);
+
+  // Listen to active chat messages
+  useEffect(() => {
+    if (!user || !activePartner) {
+      setMessages([]);
+      return;
+    }
+    const chatId = getPairId(user.uid, activePartner.uid);
+    const unsub = onSnapshot(collection(db, 'chats', chatId, 'messages'), (snap) => {
+      const list: ChatMessage[] = [];
+      snap.forEach((d) => list.push({ id: d.id, ...(d.data() as Omit<ChatMessage, 'id'>) }));
+      list.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      setMessages(list);
+    }, () => {});
+    return () => unsub();
+  }, [user, activePartner]);
+
+  const partnerDisplayName = (d: DirectoryOwner) => {
+    const shop = (d.shopName || '').trim();
+    const person = (d.ownerName || d.personalName || '').trim();
+    if (shop && person && shop !== person) return `${shop} (${person})`;
+    return shop || person || d.email || 'Tailor Partner';
+  };
+
+  const handleSendText = async () => {
+    if (!user || !activePartner || !draft.trim() || sending) return;
+    setSending(true);
+    try {
+      await sendChatTextMessage({
+        senderId: user.uid,
+        senderName: ownerShopName || ownerDisplayName || user.displayName || 'Tailor',
+        receiverId: activePartner.uid,
+        content: draft,
+      });
+      setDraft('');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const isPartnerHelper = activePartner ? helperUidSet.has(activePartner.uid) : false;
+  const isPartnerB2b = activePartner ? b2bUidSet.has(activePartner.uid) : false;
+  const isPartnerBlocked = activePartner ? blockedUids.has(activePartner.uid) : false;
+
+  const pendingB2bWithActive = activePartner
+    ? [...b2bInvitesSent, ...b2bInvitesReceived].find(
+        (i) =>
+          i.status === 'PENDING' &&
+          ((i.requesterId === user?.uid && i.targetId === activePartner.uid) ||
+            (i.requesterId === activePartner.uid && i.targetId === user?.uid))
+      )
+    : undefined;
+
+  const pendingHelperWithActive = activePartner
+    ? [...helperInvitesSent, ...helperInvitesReceived].find(
+        (i) =>
+          i.status === 'PENDING' &&
+          ((i.ownerId === user?.uid && i.helperUid === activePartner.uid) ||
+            (i.ownerId === activePartner.uid && i.helperUid === user?.uid))
+      )
+    : undefined;
+
+  return (
+    <div className="space-y-2.5 animate-tsm-in">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="tsm-font-display text-base font-bold">Chat & Sizing Partners</h2>
+      </div>
+
+      {/* Directory Search */}
+      <div className="relative">
+        <Search className="w-3.5 h-3.5 text-[var(--tsm-on-surface-variant)] absolute left-3 top-1/2 -translate-y-1/2" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search directory by name, shop, phone or email..."
+          className="w-full h-9 pl-8 pr-3 rounded-xl border border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)] text-xs focus:outline-none focus:border-[var(--tsm-primary)]"
+        />
+      </div>
+
+      {/* Ultra-compact 24px Filter Pills (Exact Android Codes & Labels) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <FilterPill24 active={filter === 'ALL'} label={`All (${counts.all})`} onClick={() => setFilter('ALL')} />
+        <FilterPill24 active={filter === 'HELPER'} label={`Helpers (${counts.h})`} onClick={() => setFilter('HELPER')} />
+        <FilterPill24 active={filter === 'B2B'} label={`B2B (${counts.b})`} tone="teal" onClick={() => setFilter('B2B')} />
+        <FilterPill24 active={filter === 'PARTNER'} label="Partners" onClick={() => setFilter('PARTNER')} />
+      </div>
+
+      {filteredContacts.length === 0 ? (
+        <EmptyState
+          icon={<UserPlus className="w-5 h-5" />}
+          title="No Partners Found"
+          subtitle="None of your saved contacts are registered in the app yet."
+        />
+      ) : (
+        <div className="space-y-2">
+          {filteredContacts.map((d) => {
+            const dName = partnerDisplayName(d);
+            const isB2b = b2bUidSet.has(d.uid);
+            const isHelper = helperUidSet.has(d.uid);
+            const blocked = blockedUids.has(d.uid);
+            return (
+              <div
+                key={d.uid}
+                className="rounded-xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-2.5 flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-full tsm-grad-gold text-white text-xs font-bold flex items-center justify-center shrink-0">
+                    {getInitials(dName)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold truncate">{dName}</span>
+                      {isB2b && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-[var(--tsm-b2b-tint)] text-[var(--tsm-b2b-teal)] text-[9px] font-bold">
+                          B2B
+                        </span>
+                      )}
+                      {isHelper && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[9px] font-bold">
+                          Helper
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] text-[var(--tsm-on-surface-variant)] truncate">
+                      {d.phone || d.personalPhone || d.email || 'Registered Tailor'}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <CompactButton variant="gold" size="xs" onClick={() => setActivePartner(d)}>
+                    Chat
+                  </CompactButton>
+                  <CompactButton
+                    variant="outlined"
+                    size="xs"
+                    className="border-[var(--tsm-error)]/40 text-[var(--tsm-error)]"
+                    onClick={() => {
+                      if (!user) return;
+                      if (blocked) void unblockUser(user.uid, d.uid).then(() => showToast('User unblocked'));
+                      else void blockUser(user.uid, d.uid).then(() => showToast('User blocked'));
+                    }}
+                  >
+                    {blocked ? 'Unblock' : 'Block'}
+                  </CompactButton>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* ===== BESPOKE PARTNER CHAT MODAL (1:1 with Screenshot_20261221-205546_0ac8a4a1.png) ===== */}
+      {activePartner && user && (
+        <div
+          className="fixed inset-0 z-[130] bg-black/50 backdrop-blur-[2px] flex items-center justify-center p-2 sm:p-4 animate-tsm-in"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setActivePartner(null);
+          }}
+        >
+          <div className="w-full max-w-md h-[86vh] max-h-[680px] rounded-3xl bg-[var(--tsm-bg)] border border-[var(--tsm-outline-variant)] shadow-2xl flex flex-col overflow-hidden">
+            {/* Warm Champagne Header */}
+            <div className="bg-[var(--tsm-primary-container)] px-3.5 py-2.5 flex items-center justify-between gap-2 border-b border-[var(--tsm-primary)]/20 shrink-0">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-full tsm-grad-gold text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  {getInitials(partnerDisplayName(activePartner))}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold text-[var(--tsm-on-primary-container)] truncate">
+                    {partnerDisplayName(activePartner)}
+                  </div>
+                  <div className="text-[11px] text-[var(--tsm-on-primary-container)]/75">
+                    Bespoke Partner Chat
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActivePartner(null)}
+                className="w-8 h-8 rounded-full hover:bg-black/10 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-5 h-5 text-[var(--tsm-on-primary-container)]" />
+              </button>
+            </div>
+
+            {/* Horizontally Scrollable Action Bar (Strict Helper ↔ B2B Mutual Exclusion) */}
+            <div className="bg-[var(--tsm-primary-container)]/50 px-3 py-1.5 border-b border-[var(--tsm-outline-variant)] flex items-center gap-3 overflow-x-auto text-[11px] font-semibold shrink-0">
+              <button
+                type="button"
+                disabled={isSubUser || isPartnerB2b || Boolean(pendingB2bWithActive) || isPartnerHelper}
+                title={isPartnerB2b ? 'Active B2B partners cannot become Helpers' : ''}
+                onClick={() => {
+                  setInvWagePerm('ADD_ONLY');
+                  setInvB2bPerm('NONE');
+                  setHelperDialogOpen(true);
+                }}
+                className="inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer text-[var(--tsm-on-surface)]"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>
+                  {isPartnerHelper ? 'Helper' : pendingHelperWithActive ? 'Helper Pending' : 'Request Helper'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={isSubUser || isPartnerHelper || Boolean(pendingHelperWithActive) || isPartnerB2b || Boolean(pendingB2bWithActive)}
+                title={isPartnerHelper ? 'Active Helpers cannot become B2B partners' : ''}
+                onClick={async () => {
+                  if (invBusy) return;
+                  setInvBusy(true);
+                  try {
+                    await sendB2bInvite({
+                      requesterId: user.uid,
+                      requesterName: ownerDisplayName || user.displayName || 'Tailor',
+                      requesterShopName: ownerShopName,
+                      targetId: activePartner.uid,
+                      targetName: partnerDisplayName(activePartner),
+                      isSubUser,
+                    });
+                    showToast('B2B Partner Request sent');
+                  } catch (e) {
+                    showToast(e instanceof Error ? e.message : 'Unable to send request');
+                  } finally {
+                    setInvBusy(false);
+                  }
+                }}
+                className={`inline-flex items-center gap-1 whitespace-nowrap disabled:cursor-not-allowed cursor-pointer ${
+                  isPartnerB2b
+                    ? 'text-[var(--tsm-b2b-teal)] font-bold'
+                    : isPartnerHelper
+                    ? 'opacity-40 text-[var(--tsm-on-surface)]'
+                    : 'text-[var(--tsm-b2b-teal)]'
+                }`}
+              >
+                {isPartnerB2b ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Handshake className="w-3.5 h-3.5" />}
+                <span>{isPartnerB2b ? 'B2B' : pendingB2bWithActive ? 'B2B Pending' : 'Request B2B'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (isPartnerBlocked) void unblockUser(user.uid, activePartner.uid).then(() => showToast('Unblocked'));
+                  else void blockUser(user.uid, activePartner.uid).then(() => showToast('Blocked'));
+                }}
+                className="inline-flex items-center gap-1 whitespace-nowrap text-[var(--tsm-on-surface)] cursor-pointer"
+              >
+                <Ban className="w-3.5 h-3.5" />
+                <span>{isPartnerBlocked ? 'Unblock' : 'Block'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setReportTarget({ open: true })}
+                className="inline-flex items-center gap-1 whitespace-nowrap text-[var(--tsm-error)] cursor-pointer"
+              >
+                <Flag className="w-3.5 h-3.5" />
+                <span>Report</span>
+              </button>
+            </div>
+
+            {/* Messages Thread */}
+            <div className="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[var(--tsm-surface)]">
+              {messages.length === 0 ? (
+                <div className="text-center text-xs text-[var(--tsm-on-surface-variant)] py-12">
+                  Start the conversation or tap <strong>+</strong> to share customer sizing cards.
+                </div>
+              ) : (
+                messages.map((msg) => {
+                  const mine = msg.senderId === user.uid;
+                  const chatId = getPairId(user.uid, activePartner.uid);
+
+                  if (msg.type === 'b2b_request') {
+                    const inv = [...b2bInvitesSent, ...b2bInvitesReceived].find(
+                      (i) => i.id === msg.b2bInviteId || i.chatMessageId === msg.id
+                    );
+                    return (
+                      <div key={msg.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                        <span className="text-[10px] text-[var(--tsm-on-surface-variant)] mb-0.5 px-1">
+                          {mine ? 'You' : msg.senderName}
+                        </span>
+                        <div className={`w-[84%] rounded-2xl p-3 shadow-sm ${mine ? 'tsm-grad-gold text-white' : 'bg-[var(--tsm-surface-variant)] text-[var(--tsm-on-surface)]'}`}>
+                          <div className="flex items-center gap-1.5 text-xs font-bold">
+                            <Store className="w-4 h-4" />
+                            <span>B2B Partner Request</span>
+                          </div>
+                          <p className="text-[11px] opacity-90 mt-1">
+                            {mine
+                              ? `You invited ${partnerDisplayName(activePartner)} for B2B bills & payments.`
+                              : `${msg.senderName} wants to link for B2B bills & payments.`}
+                          </p>
+                          <div className="mt-2.5 rounded-xl bg-white/15 px-2.5 py-1.5 text-[11px] font-semibold flex items-center justify-between gap-2">
+                            {msg.shareStatus === 'accepted' ? (
+                              <span className="inline-flex items-center gap-1">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>Accepted • B2B Linked</span>
+                              </span>
+                            ) : msg.shareStatus === 'rejected' ? (
+                              <span>Declined</span>
+                            ) : msg.shareStatus === 'cancelled' ? (
+                              <span>Cancelled</span>
+                            ) : mine ? (
+                              <>
+                                <span>Waiting for response</span>
+                                {inv && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void cancelB2bInvite(inv).then(() => showToast('Request cancelled'))}
+                                    className="underline text-[10px] cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <div className="flex items-center gap-1.5 w-full">
+                                <CompactButton
+                                  variant="emerald"
+                                  size="xs"
+                                  className="flex-1"
+                                  onClick={() =>
+                                    inv &&
+                                    void acceptB2bInvite({
+                                      invite: inv,
+                                      currentUid: user.uid,
+                                      currentDisplayName: ownerShopName,
+                                      isSubUser,
+                                    })
+                                      .then(() => showToast('B2B partner linked!'))
+                                      .catch((e) => showToast(e instanceof Error ? e.message : 'Failed'))
+                                  }
+                                >
+                                  Accept
+                                </CompactButton>
+                                <CompactButton
+                                  variant="outlined"
+                                  size="xs"
+                                  className="flex-1"
+                                  onClick={() => inv && void declineB2bInvite(inv).then(() => showToast('Declined'))}
+                                >
+                                  Decline
+                                </CompactButton>
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-right text-[10px] opacity-80 mt-1.5">{fmtTime(msg.timestamp)}</div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (msg.type === 'helper_request') {
+                    const inv = [...helperInvitesSent, ...helperInvitesReceived].find(
+                      (i) => i.id === msg.helperInviteId || i.chatMessageId === msg.id
+                    );
+                    return (
+                      <div key={msg.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                        <span className="text-[10px] text-[var(--tsm-on-surface-variant)] mb-0.5 px-1">
+                          {mine ? 'You' : msg.senderName}
+                        </span>
+                        <div className={`w-[84%] rounded-2xl p-3 shadow-sm ${mine ? 'tsm-grad-gold text-white' : 'bg-[var(--tsm-surface-variant)] text-[var(--tsm-on-surface)]'}`}>
+                          <div className="flex items-center gap-1.5 text-xs font-bold">
+                            <UserPlus className="w-4 h-4" />
+                            <span>Helper Request</span>
+                          </div>
+                          <p className="text-[11px] opacity-90 mt-1">{msg.content}</p>
+                          <div className="mt-2 rounded-xl bg-white/15 px-2.5 py-1.5 text-[11px] font-semibold flex items-center justify-between gap-2">
+                            {msg.shareStatus === 'accepted' ? (
+                              <span>Accepted • Helper Active</span>
+                            ) : msg.shareStatus === 'rejected' ? (
+                              <span>Declined</span>
+                            ) : msg.shareStatus === 'cancelled' ? (
+                              <span>Cancelled</span>
+                            ) : msg.shareStatus === 'removed' ? (
+                              <span>Removed</span>
+                            ) : mine ? (
+                              <>
+                                <span>Waiting for response</span>
+                                {inv && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void cancelHelperInvite(inv).then(() => showToast('Cancelled'))}
+                                    className="underline text-[10px] cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <div className="flex items-center gap-1.5 w-full">
+                                <CompactButton
+                                  variant="emerald"
+                                  size="xs"
+                                  className="flex-1"
+                                  onClick={() =>
+                                    inv &&
+                                    void acceptHelperInvite({
+                                      invite: inv,
+                                      helperUid: user.uid,
+                                      helperEmail: user.email || '',
+                                      helperName: ownerDisplayName || user.displayName || 'Helper',
+                                      previousOwnerId: helperLink?.ownerId,
+                                    })
+                                      .then(() => showToast('Helper mode activated'))
+                                      .catch((e) => showToast(e instanceof Error ? e.message : 'Failed'))
+                                  }
+                                >
+                                  Accept
+                                </CompactButton>
+                                <CompactButton
+                                  variant="outlined"
+                                  size="xs"
+                                  className="flex-1"
+                                  onClick={() => inv && void declineHelperInvite(inv).then(() => showToast('Declined'))}
+                                >
+                                  Decline
+                                </CompactButton>
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-right text-[10px] opacity-80 mt-1.5">{fmtTime(msg.timestamp)}</div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  if (msg.type === 'measurements') {
+                    return (
+                      <div key={msg.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                        <span className="text-[10px] text-[var(--tsm-on-surface-variant)] mb-0.5 px-1">
+                          {mine ? 'You' : msg.senderName}
+                        </span>
+                        <div className={`w-[84%] rounded-2xl p-3 shadow-sm ${mine ? 'tsm-grad-gold text-white' : 'bg-[var(--tsm-surface-variant)] text-[var(--tsm-on-surface)]'}`}>
+                          <div className="flex items-center gap-1.5 text-xs font-bold">
+                            <CheckCircle2 className="w-4 h-4" />
+                            <span>{mine ? 'Sent Sizing Cards 📏' : 'Received Sizing Cards 📏'}</span>
+                          </div>
+                          <p className="text-[11px] opacity-90 mt-1 leading-snug">{msg.content}</p>
+                          <div className="mt-2 rounded-xl bg-white/15 px-2.5 py-1.5 text-[11px] italic">
+                            {msg.shareStatus === 'accepted' ? (
+                              <span>Accepted & saved ✓</span>
+                            ) : msg.shareStatus === 'rejected' ? (
+                              <span>Declined</span>
+                            ) : mine ? (
+                              <span>Waiting for recipient to accept ⏳</span>
+                            ) : (
+                              <div className="flex items-center gap-1.5 not-italic">
+                                <CompactButton
+                                  variant="emerald"
+                                  size="xs"
+                                  className="flex-1"
+                                  onClick={() =>
+                                    void acceptSharedCustomers({
+                                      chatId,
+                                      message: msg,
+                                      receiverUid: user.uid,
+                                    }).then(() => showToast('Sizing cards saved to Customers!'))
+                                  }
+                                >
+                                  Accept & Save
+                                </CompactButton>
+                                <CompactButton
+                                  variant="outlined"
+                                  size="xs"
+                                  className="flex-1"
+                                  onClick={() => void rejectSharedCustomers(chatId, msg.id).then(() => showToast('Declined'))}
+                                >
+                                  Decline
+                                </CompactButton>
+                              </div>
+                            )}
+                          </div>
+                          <div className="text-right text-[10px] opacity-80 mt-1.5">{fmtTime(msg.timestamp)}</div>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  // Plain text message
+                  return (
+                    <div key={msg.id} className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
+                      <div
+                        dir="auto"
+                        className={`max-w-[82%] rounded-2xl px-3 py-2 text-xs leading-relaxed ${
+                          mine
+                            ? 'tsm-grad-gold text-white rounded-br-sm'
+                            : 'bg-[var(--tsm-surface-variant)] text-[var(--tsm-on-surface)] rounded-bl-sm'
+                        }`}
+                      >
+                        <div>{msg.content}</div>
+                        <div className="text-[9px] opacity-75 text-right mt-0.5">{fmtTime(msg.timestamp)}</div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Bottom Input Bar */}
+            <div className="px-2.5 py-2 border-t border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)] flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowShareModal(true)}
+                disabled={isPartnerBlocked}
+                className="w-9 h-9 rounded-full bg-[var(--tsm-secondary-container)] text-[var(--tsm-secondary)] flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-40"
+                title="Share Customer Measurements"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+              <input
+                type="text"
+                dir="auto"
+                value={draft}
+                disabled={isPartnerBlocked}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') void handleSendText();
+                }}
+                placeholder={isPartnerBlocked ? 'Blocked' : 'Write message...'}
+                className="flex-1 h-9 px-3.5 rounded-full border border-[var(--tsm-outline-variant)] bg-[var(--tsm-bg)] text-xs focus:outline-none focus:border-[var(--tsm-primary)]"
+              />
+              <button
+                type="button"
+                disabled={!draft.trim() || sending || isPartnerBlocked}
+                onClick={() => void handleSendText()}
+                className="w-9 h-9 rounded-full tsm-grad-gold text-white flex items-center justify-center shrink-0 disabled:opacity-40 cursor-pointer"
+              >
+                <Send className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Select Customer Measurements Modal */}
+      {activePartner && user && (
+        <SelectMeasurementsModal
+          open={showShareModal}
+          onClose={() => setShowShareModal(false)}
+          partnerName={partnerDisplayName(activePartner)}
+          customers={customers}
+          customerMeasurements={customerMeasurements}
+          measurementValues={measurementValues}
+          onSend={async (bundles) => {
+            await sendSharedCustomersMessage({
+              senderId: user.uid,
+              senderName: ownerShopName || ownerDisplayName || user.displayName || 'Tailor',
+              receiverId: activePartner.uid,
+              bundles,
+            });
+            showToast(`${bundles.length} customer sizing cards sent successfully over Chat!`);
+          }}
+        />
+      )}
+
+      {/* Send Helper Invite Modal */}
+      <ModalSheet
+        open={helperDialogOpen}
+        onClose={() => !invBusy && setHelperDialogOpen(false)}
+        title="Send Helper Request"
+        subtitle={activePartner ? partnerDisplayName(activePartner) : ''}
+        maxWidth="max-w-sm"
+        footer={
+          <>
+            <CompactButton variant="outlined" onClick={() => setHelperDialogOpen(false)} disabled={invBusy}>
+              Cancel
+            </CompactButton>
+            <CompactButton
+              variant="gold"
+              disabled={invBusy}
+              onClick={async () => {
+                if (!user || !activePartner) return;
+                setInvBusy(true);
+                try {
+                  await sendHelperInvite({
+                    ownerId: user.uid,
+                    ownerName: ownerDisplayName || user.displayName || 'Owner',
+                    ownerEmail: user.email || '',
+                    ownerShopName,
+                    helperUid: activePartner.uid,
+                    helperEmail: activePartner.email || '',
+                    helperName: partnerDisplayName(activePartner),
+                    wagePermission: invWagePerm,
+                    b2bPermission: invB2bPerm,
+                    isSubUser,
+                  });
+                  showToast('Helper request sent');
+                  setHelperDialogOpen(false);
+                } catch (e) {
+                  showToast(e instanceof Error ? e.message : 'Unable to send helper request');
+                } finally {
+                  setInvBusy(false);
+                }
+              }}
+            >
+              {invBusy ? 'Saving...' : 'Send Request'}
+            </CompactButton>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <div>
+            <div className="text-[11px] font-semibold mb-1">Wage Permission</div>
+            <div className="grid grid-cols-3 gap-1">
+              {(['NONE', 'ADD_ONLY', 'ADD_AND_EDIT'] as AccessPermission[]).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setInvWagePerm(p)}
+                  className={`h-7 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                    invWagePerm === p ? 'bg-[var(--tsm-primary)] text-white border-[var(--tsm-primary)]' : 'border-[var(--tsm-outline-variant)]'
+                  }`}
+                >
+                  {permissionLabel(p)}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="text-[11px] font-semibold mb-1">B2B Ledger Permission</div>
+            <div className="grid grid-cols-3 gap-1">
+              {(['NONE', 'ADD_ONLY', 'ADD_AND_EDIT'] as AccessPermission[]).map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setInvB2bPerm(p)}
+                  className={`h-7 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                    invB2bPerm === p ? 'bg-[var(--tsm-b2b-teal)] text-white border-[var(--tsm-b2b-teal)]' : 'border-[var(--tsm-outline-variant)]'
+                  }`}
+                >
+                  {permissionLabel(p)}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </ModalSheet>
+
+      {/* Report Modal */}
+      <ModalSheet
+        open={reportTarget.open}
+        onClose={() => !reportBusy && setReportTarget({ open: false })}
+        title="Report User"
+        maxWidth="max-w-sm"
+        footer={
+          <>
+            <CompactButton variant="outlined" onClick={() => setReportTarget({ open: false })} disabled={reportBusy}>
+              Cancel
+            </CompactButton>
+            <CompactButton
+              variant="crimson"
+              disabled={reportBusy}
+              onClick={async () => {
+                if (!user || !activePartner) return;
+                setReportBusy(true);
+                try {
+                  await submitUserReport({
+                    reporterId: user.uid,
+                    reporterName: ownerDisplayName || user.displayName || 'User',
+                    reportedUserId: activePartner.uid,
+                    reportedUserName: partnerDisplayName(activePartner),
+                    reason: reportReason,
+                    description: reportDesc,
+                    type: reportTarget.msg ? 'message' : 'user',
+                    messageId: reportTarget.msg?.id,
+                    messageContent: reportTarget.msg?.content,
+                  });
+                  showToast('Report submitted');
+                  setReportDesc('');
+                  setReportTarget({ open: false });
+                } finally {
+                  setReportBusy(false);
+                }
+              }}
+            >
+              {reportBusy ? 'Saving...' : 'Submit Report'}
+            </CompactButton>
+          </>
+        }
+      >
+        <div className="space-y-3">
+          <CompactInput label="Reason" value={reportReason} onChange={(e) => setReportReason(e.target.value)} />
+          <CompactTextarea label="Details (optional)" rows={3} value={reportDesc} onChange={(e) => setReportDesc(e.target.value)} />
+        </div>
+      </ModalSheet>
+    </div>
+  );
+};

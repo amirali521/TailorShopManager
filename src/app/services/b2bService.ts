@@ -1,0 +1,447 @@
+import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where, writeBatch } from 'firebase/firestore';
+import { db } from '../firebase/config';
+import { newId } from '../firebase/format';
+import { runGuarded } from '../firebase/guards';
+import type {
+  AccessPermission,
+  B2bCatalogItem,
+  B2bInvite,
+  B2bLedgerEntry,
+  B2bLineItem,
+  B2bLink,
+  B2bPaymentStatus,
+  InventoryItem,
+} from '../types/models';
+import { getPairId } from '../types/models';
+import { sendNotification } from './notificationService';
+
+export const STARTER_B2B_ITEMS: Array<{ name: string; defaultPrice: number }> = [
+  { name: 'Bain', defaultPrice: 40 },
+  { name: 'Collar', defaultPrice: 100 },
+  { name: 'Thread Reel', defaultPrice: 20 },
+  { name: 'Button Packet', defaultPrice: 50 },
+  { name: 'Buckram (Strip)', defaultPrice: 30 },
+];
+
+export async function loadStarterCatalogItems(ownerId: string): Promise<void> {
+  await runGuarded(`b2b_starter_${ownerId}`, async () => {
+    const now = Date.now();
+    const batch = writeBatch(db);
+    STARTER_B2B_ITEMS.forEach((item) => {
+      const id = newId();
+      const docData: B2bCatalogItem = {
+        id,
+        ownerId,
+        name: item.name,
+        defaultPrice: item.defaultPrice,
+        updatedAt: now,
+      };
+      batch.set(doc(db, 'users', ownerId, 'b2b_items', id), docData);
+    });
+    await batch.commit();
+  });
+}
+
+export async function saveB2bCatalogItem(
+  ownerId: string,
+  item: { id?: string; name: string; defaultPrice: number }
+): Promise<string | null> {
+  return runGuarded(`b2b_item_${item.id || item.name}`, async () => {
+    const id = item.id || newId();
+    const payload: B2bCatalogItem = {
+      id,
+      ownerId,
+      name: item.name.trim(),
+      defaultPrice: Math.max(0, Number(item.defaultPrice) || 0),
+      updatedAt: Date.now(),
+    };
+    await setDoc(doc(db, 'users', ownerId, 'b2b_items', id), payload, { merge: true });
+    return id;
+  });
+}
+
+/**
+ * Hard-delete permitted for users/{ownerId}/b2b_items.
+ */
+export async function deleteB2bCatalogItem(ownerId: string, itemId: string): Promise<void> {
+  await runGuarded(`b2b_item_del_${itemId}`, async () => {
+    await deleteDoc(doc(db, 'users', ownerId, 'b2b_items', itemId));
+  });
+}
+
+async function assertNotHelper(uid: string, label: string): Promise<void> {
+  const snap = await getDoc(doc(db, 'helper_links', uid));
+  if (snap.exists()) {
+    throw new Error(`${label} is currently an active Helper and cannot join B2B until removed from Helper mode.`);
+  }
+}
+
+export async function sendB2bInvite(params: {
+  requesterId: string;
+  requesterName: string;
+  requesterShopName: string;
+  targetId: string;
+  targetName: string;
+  isSubUser: boolean;
+}): Promise<void> {
+  if (params.isSubUser) throw new Error('Helpers cannot send B2B partner requests.');
+  if (params.requesterId === params.targetId) throw new Error('You cannot invite yourself.');
+  await runGuarded(`b2b_invite_send_${params.targetId}`, async () => {
+    await assertNotHelper(params.requesterId, 'Your account');
+    await assertNotHelper(params.targetId, params.targetName || 'This user');
+
+    const now = Date.now();
+    const inviteId = `${params.requesterId}_${params.targetId}`;
+    const chatId = getPairId(params.requesterId, params.targetId);
+    const messageId = newId();
+
+    const invite: B2bInvite = {
+      id: inviteId,
+      requesterId: params.requesterId,
+      requesterName: params.requesterName,
+      requesterShopName: params.requesterShopName,
+      targetId: params.targetId,
+      targetName: params.targetName,
+      status: 'PENDING',
+      chatId,
+      chatMessageId: messageId,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'b2b_invites', inviteId), invite);
+    batch.set(doc(db, 'chats', chatId, 'messages', messageId), {
+      id: messageId,
+      senderId: params.requesterId,
+      senderName: params.requesterShopName || params.requesterName,
+      receiverId: params.targetId,
+      content: `B2B Partner Request for bills & payments`,
+      timestamp: now,
+      type: 'b2b_request',
+      shareStatus: 'pending',
+      b2bInviteId: inviteId,
+    });
+    await batch.commit();
+
+    const myDisplay = params.requesterShopName || params.requesterName || 'Partner';
+    await sendNotification({
+      targetUid: params.targetId,
+      senderId: params.requesterId,
+      senderName: myDisplay,
+      title: 'B2B Ledger Request',
+      message: `${myDisplay} wants to link for B2B material records. Open Chat to accept or decline.`,
+    });
+  });
+}
+
+export async function acceptB2bInvite(params: {
+  invite: B2bInvite;
+  currentUid: string;
+  currentDisplayName: string;
+  isSubUser: boolean;
+}): Promise<void> {
+  if (params.isSubUser) throw new Error('Helpers cannot accept B2B partner requests.');
+  if (params.invite.targetId !== params.currentUid) throw new Error('Only the invited user can accept.');
+  await runGuarded(`b2b_invite_accept_${params.invite.id}`, async () => {
+    await assertNotHelper(params.invite.requesterId, params.invite.requesterName || 'Requester');
+    await assertNotHelper(params.currentUid, 'Your account');
+
+    const now = Date.now();
+    const linkId = getPairId(params.invite.requesterId, params.invite.targetId);
+    const link: B2bLink = {
+      id: linkId,
+      partnerAId: params.invite.requesterId,
+      partnerAName: params.invite.requesterShopName || params.invite.requesterName || 'Partner Shop',
+      partnerBId: params.invite.targetId,
+      partnerBName: params.currentDisplayName || params.invite.targetName || 'Partner Shop',
+      participants: [params.invite.requesterId, params.invite.targetId],
+      linkedAt: now,
+    };
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'b2b_links', linkId), link);
+    batch.set(
+      doc(db, 'b2b_invites', params.invite.id),
+      { status: 'ACCEPTED', updatedAt: now },
+      { merge: true }
+    );
+    if (params.invite.chatId && params.invite.chatMessageId) {
+      batch.set(
+        doc(db, 'chats', params.invite.chatId, 'messages', params.invite.chatMessageId),
+        { shareStatus: 'accepted' },
+        { merge: true }
+      );
+    }
+    batch.set(doc(db, 'users', params.invite.requesterId), { b2bEnabled: true }, { merge: true });
+    batch.set(doc(db, 'users', params.invite.targetId), { b2bEnabled: true }, { merge: true });
+    await batch.commit();
+  });
+}
+
+export async function declineB2bInvite(invite: B2bInvite): Promise<void> {
+  await runGuarded(`b2b_invite_decline_${invite.id}`, async () => {
+    const now = Date.now();
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'b2b_invites', invite.id), { status: 'DECLINED', updatedAt: now }, { merge: true });
+    if (invite.chatId && invite.chatMessageId) {
+      batch.set(
+        doc(db, 'chats', invite.chatId, 'messages', invite.chatMessageId),
+        { shareStatus: 'rejected' },
+        { merge: true }
+      );
+    }
+    await batch.commit();
+  });
+}
+
+export async function cancelB2bInvite(invite: B2bInvite): Promise<void> {
+  await runGuarded(`b2b_invite_cancel_${invite.id}`, async () => {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'b2b_invites', invite.id));
+    if (invite.chatId && invite.chatMessageId) {
+      batch.set(
+        doc(db, 'chats', invite.chatId, 'messages', invite.chatMessageId),
+        { shareStatus: 'cancelled' },
+        { merge: true }
+      );
+    }
+    await batch.commit();
+  });
+}
+
+export async function removeB2bLink(linkId: string, isSubUser: boolean): Promise<void> {
+  if (isSubUser) throw new Error('Only shop owners can remove B2B partners.');
+  await runGuarded(`b2b_link_del_${linkId}`, async () => {
+    await deleteDoc(doc(db, 'b2b_links', linkId));
+  });
+}
+
+/**
+ * Save or update a B2B ORDER entry and atomically adjust linked Inventory stock deltas.
+ */
+export async function saveB2bOrderEntry(params: {
+  existingEntry?: B2bLedgerEntry | null;
+  sellerId: string;
+  sellerName: string;
+  buyerId: string;
+  buyerName: string;
+  items: B2bLineItem[];
+  paidAmount: number;
+  note: string;
+  createdAt: number;
+  createdByUid: string;
+  createdByName: string;
+  isSubUser: boolean;
+  b2bPermission?: AccessPermission;
+  inventoryItems: InventoryItem[];
+}): Promise<string | null> {
+  if (params.isSubUser) {
+    if (params.b2bPermission === 'NONE') throw new Error('No B2B access.');
+    if (params.existingEntry && params.b2bPermission !== 'ADD_AND_EDIT') {
+      throw new Error('Only Add New B2B Entries is allowed.');
+    }
+  }
+  return runGuarded(`b2b_save_order_${params.existingEntry?.id || params.buyerId}`, async () => {
+    const now = Date.now();
+    const id = params.existingEntry?.id || newId();
+    const cleanItems: B2bLineItem[] = params.items.map((l) => {
+      const qty = Math.max(0.1, Number(l.quantity) || 1);
+      const unit = Math.max(0, Number(l.unitPrice) || 0);
+      const line: B2bLineItem = {
+        name: l.name.trim() || 'Material',
+        quantity: qty,
+        unitPrice: unit,
+        total: qty * unit,
+      };
+      if (l.inventoryItemId) {
+        line.inventoryItemId = l.inventoryItemId;
+        line.costPrice = Math.max(0, Number(l.costPrice) || 0);
+      }
+      return line;
+    });
+
+    const total = cleanItems.reduce((s, l) => s + l.total, 0);
+    const clampedPaid = Math.min(Math.max(0, Number(params.paidAmount) || 0), total);
+    let paymentStatus: B2bPaymentStatus = 'PENDING';
+    if (total > 0 && clampedPaid >= total) paymentStatus = 'FULL';
+    else if (clampedPaid > 0) paymentStatus = 'PARTIAL';
+
+    const entry: B2bLedgerEntry = {
+      id,
+      sellerId: params.sellerId,
+      sellerName: params.sellerName,
+      buyerId: params.buyerId,
+      buyerName: params.buyerName,
+      entryType: 'ORDER',
+      items: cleanItems,
+      totalAmount: total,
+      paidAmount: clampedPaid,
+      balanceDelta: total - clampedPaid,
+      paymentStatus,
+      note: params.note.trim(),
+      createdAt: params.createdAt || params.existingEntry?.createdAt || now,
+      updatedAt: now,
+      createdByUid: params.existingEntry?.createdByUid || params.createdByUid,
+      createdByName: params.existingEntry?.createdByName || params.createdByName,
+    };
+
+    // Compute exact stock deltas (new qty - old qty)
+    const stockDeltas = new Map<string, number>();
+    if (params.existingEntry?.entryType === 'ORDER') {
+      (params.existingEntry.items || []).forEach((oldItem) => {
+        if (oldItem.inventoryItemId) {
+          stockDeltas.set(
+            oldItem.inventoryItemId,
+            (stockDeltas.get(oldItem.inventoryItemId) || 0) - oldItem.quantity
+          );
+        }
+      });
+    }
+    cleanItems.forEach((newItem) => {
+      if (newItem.inventoryItemId) {
+        stockDeltas.set(
+          newItem.inventoryItemId,
+          (stockDeltas.get(newItem.inventoryItemId) || 0) + newItem.quantity
+        );
+      }
+    });
+
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'b2b_entries', id), entry);
+
+    stockDeltas.forEach((delta, invId) => {
+      if (Math.abs(delta) <= 0.0001) return;
+      const inv = params.inventoryItems.find((i) => i.id === invId);
+      if (inv) {
+        const wholeDelta = Math.round(delta);
+        const nextStock = Math.max(0, inv.stockQuantity - wholeDelta);
+        batch.set(
+          doc(db, 'users', params.sellerId, 'inventory_items', invId),
+          { stockQuantity: nextStock, updatedAt: now, isSynced: true },
+          { merge: true }
+        );
+      }
+    });
+
+    await batch.commit();
+    return id;
+  });
+}
+
+export async function saveB2bPaymentEntry(params: {
+  existingEntry?: B2bLedgerEntry | null;
+  sellerId: string;
+  sellerName: string;
+  buyerId: string;
+  buyerName: string;
+  amount: number;
+  note: string;
+  createdAt: number;
+  createdByUid: string;
+  createdByName: string;
+  isSubUser: boolean;
+  b2bPermission?: AccessPermission;
+}): Promise<string | null> {
+  if (params.isSubUser) {
+    if (params.b2bPermission === 'NONE') throw new Error('No B2B access.');
+    if (params.existingEntry && params.b2bPermission !== 'ADD_AND_EDIT') {
+      throw new Error('Only Add New B2B Entries is allowed.');
+    }
+  }
+  const amt = Math.max(0, Number(params.amount) || 0);
+  if (amt <= 0) throw new Error('Payment amount must be greater than zero.');
+  return runGuarded(`b2b_save_pay_${params.existingEntry?.id || params.buyerId}`, async () => {
+    const now = Date.now();
+    const id = params.existingEntry?.id || newId();
+    const entry: B2bLedgerEntry = {
+      id,
+      sellerId: params.sellerId,
+      sellerName: params.sellerName,
+      buyerId: params.buyerId,
+      buyerName: params.buyerName,
+      entryType: 'PAYMENT',
+      items: [],
+      totalAmount: 0,
+      paidAmount: amt,
+      balanceDelta: -amt,
+      paymentStatus: 'PAYMENT',
+      note: params.note.trim(),
+      createdAt: params.createdAt || params.existingEntry?.createdAt || now,
+      updatedAt: now,
+      createdByUid: params.existingEntry?.createdByUid || params.createdByUid,
+      createdByName: params.existingEntry?.createdByName || params.createdByName,
+    };
+    await setDoc(doc(db, 'b2b_entries', id), entry);
+    return id;
+  });
+}
+
+/**
+ * Hard-delete permitted for b2b_entries; restores Inventory stock for ORDER items.
+ */
+export async function deleteB2bEntry(params: {
+  entry: B2bLedgerEntry;
+  isSubUser: boolean;
+  b2bPermission?: AccessPermission;
+  inventoryItems: InventoryItem[];
+}): Promise<void> {
+  if (params.isSubUser && params.b2bPermission !== 'ADD_AND_EDIT') {
+    throw new Error('You do not have permission to delete B2B entries.');
+  }
+  await runGuarded(`b2b_del_entry_${params.entry.id}`, async () => {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, 'b2b_entries', params.entry.id));
+
+    if (params.entry.entryType === 'ORDER') {
+      const restore = new Map<string, number>();
+      (params.entry.items || []).forEach((oldItem) => {
+        if (oldItem.inventoryItemId) {
+          restore.set(
+            oldItem.inventoryItemId,
+            (restore.get(oldItem.inventoryItemId) || 0) + oldItem.quantity
+          );
+        }
+      });
+      const now = Date.now();
+      restore.forEach((qtyBack, invId) => {
+        const inv = params.inventoryItems.find((i) => i.id === invId);
+        if (inv) {
+          batch.set(
+            doc(db, 'users', params.entry.sellerId, 'inventory_items', invId),
+            {
+              stockQuantity: Math.max(0, inv.stockQuantity + Math.round(qtyBack)),
+              updatedAt: now,
+              isSynced: true,
+            },
+            { merge: true }
+          );
+        }
+      });
+    }
+
+    await batch.commit();
+  });
+}
+
+/**
+ * Computes running balance over ALL entries for a partner (sorted createdAt asc, updatedAt asc).
+ */
+export function computeB2bRunningBalances(allPartnerEntries: B2bLedgerEntry[]): Record<string, number> {
+  const sorted = [...allPartnerEntries].sort((a, b) =>
+    a.createdAt !== b.createdAt ? a.createdAt - b.createdAt : a.updatedAt - b.updatedAt
+  );
+  const map: Record<string, number> = {};
+  let bal = 0;
+  for (const e of sorted) {
+    bal += e.balanceDelta;
+    map[e.id] = bal;
+  }
+  return map;
+}
+
+export async function isUserInActiveB2bLink(uid: string): Promise<boolean> {
+  const q = query(collection(db, 'b2b_links'), where('participants', 'array-contains', uid));
+  const snap = await getDocs(q);
+  return !snap.empty;
+}

@@ -1,0 +1,445 @@
+import React, { useMemo, useState } from 'react';
+import { Pencil, Plus, Ruler, Trash2 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
+import {
+  saveMeasurementField,
+  saveSizingTemplate,
+  softDeleteMeasurementField,
+  softDeleteTemplate,
+} from '../services/shopService';
+import type { MeasurementField, MeasurementFieldType, SizingTemplate } from '../types/models';
+import {
+  CompactButton,
+  CompactInput,
+  ConfirmDialog,
+  EmptyState,
+  ModalSheet,
+} from '../components/CompactUI';
+
+export const TemplatesPage: React.FC = () => {
+  const { activeOwnerId, templates, fields, showToast } = useApp();
+
+  const [newTplOpen, setNewTplOpen] = useState(false);
+  const [tplName, setTplName] = useState('');
+  const [tplBusy, setTplBusy] = useState(false);
+
+  const [editingTpl, setEditingTpl] = useState<SizingTemplate | null>(null);
+  const [editTplName, setEditTplName] = useState('');
+  const [delTpl, setDelTpl] = useState<SizingTemplate | null>(null);
+  const [delBusy, setDelBusy] = useState(false);
+
+  // Field builder inside template edit modal
+  const [editingFieldId, setEditingFieldId] = useState<string | null>(null);
+  const [fLabel, setFLabel] = useState('');
+  const [fIsDemand, setFIsDemand] = useState(false);
+  const [fType, setFType] = useState<MeasurementFieldType>('NUMBER');
+  const [fOptions, setFOptions] = useState('');
+  const [fHasSub, setFHasSub] = useState(false);
+  const [fSubLabel, setFSubLabel] = useState('');
+  const [fSubType, setFSubType] = useState<MeasurementFieldType>('TEXT');
+  const [fSubOptions, setFSubOptions] = useState('');
+  const [fSubTarget, setFSubTarget] = useState('');
+  const [fHasNote, setFHasNote] = useState(false);
+  const [fBusy, setFBusy] = useState(false);
+
+  const editingFields = useMemo(() => {
+    if (!editingTpl) return [];
+    return fields
+      .filter((f) => !f.isDeleted && f.templateId === editingTpl.id)
+      .sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+  }, [fields, editingTpl]);
+
+  const resetFieldForm = (demand = false) => {
+    setEditingFieldId(null);
+    setFLabel('');
+    setFIsDemand(demand);
+    setFType(demand ? 'RADIO' : 'NUMBER');
+    setFOptions('');
+    setFHasSub(false);
+    setFSubLabel('');
+    setFSubType('TEXT');
+    setFSubOptions('');
+    setFSubTarget('');
+    setFHasNote(false);
+  };
+
+  const loadFieldIntoForm = (f: MeasurementField) => {
+    setEditingFieldId(f.id);
+    setFLabel(f.label);
+    setFIsDemand(Boolean(f.isDemand));
+    setFType(f.type);
+    setFOptions(f.options || '');
+    setFHasSub(Boolean(f.hasSubInput));
+    setFSubLabel(f.subInputLabel || '');
+    setFSubType((f.subInputType as MeasurementFieldType) || 'TEXT');
+    setFSubOptions(f.subInputOptions || '');
+    setFSubTarget(f.subInputTargetOption || '');
+    setFHasNote(Boolean(f.hasNoteInput));
+  };
+
+  const handleSaveField = async () => {
+    if (!editingTpl || !fLabel.trim() || fBusy) return;
+    setFBusy(true);
+    try {
+      const existing = editingFields.find((f) => f.id === editingFieldId);
+      await saveMeasurementField(activeOwnerId, {
+        id: editingFieldId || undefined,
+        templateId: editingTpl.id,
+        label: fLabel,
+        type: fType,
+        options: fType === 'RADIO' ? fOptions : '',
+        displayOrder: existing ? existing.displayOrder : editingFields.length,
+        isDemand: fIsDemand,
+        hasSubInput: fHasSub,
+        subInputType: fSubType,
+        subInputLabel: fHasSub ? fSubLabel : '',
+        subInputOptions: fHasSub && fSubType === 'RADIO' ? fSubOptions : '',
+        subInputTargetOption: fHasSub ? fSubTarget : '',
+        hasNoteInput: fHasNote,
+      });
+      showToast(editingFieldId ? 'Parameter updated' : 'Parameter added');
+      resetFieldForm(fIsDemand);
+    } finally {
+      setFBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 animate-tsm-in">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="tsm-font-display text-lg font-bold">Sizing Templates</h2>
+        <span className="h-6 px-2.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[10px] font-bold inline-flex items-center">
+          Guide
+        </span>
+      </div>
+
+      {templates.length === 0 ? (
+        <EmptyState
+          icon={<Ruler className="w-5 h-5" />}
+          title="No Sizing Templates"
+          subtitle="Tap '+ New Template' at the bottom right to define garment measurements and bespoke rules."
+          action={
+            <CompactButton variant="gold" onClick={() => setNewTplOpen(true)}>
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Template</span>
+            </CompactButton>
+          }
+        />
+      ) : (
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {templates.map((tpl, idx) => {
+            const count = fields.filter((f) => !f.isDeleted && f.templateId === tpl.id).length;
+            return (
+              <div
+                key={tpl.id}
+                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-10 h-10 rounded-xl bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] flex items-center justify-center shrink-0">
+                    <Ruler className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold truncate" dir="auto">{tpl.name}</span>
+                      {idx === 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[9px] font-bold">
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-[10px] text-[var(--tsm-on-surface-variant)] mt-0.5">
+                      {count} input parameter{count === 1 ? '' : 's'}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingTpl(tpl);
+                      setEditTplName(tpl.name);
+                      resetFieldForm(false);
+                    }}
+                    className="w-8 h-8 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDelTpl(tpl)}
+                    className="w-8 h-8 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Gold FAB "+ New Template" */}
+      <button
+        type="button"
+        onClick={() => {
+          setTplName('');
+          setNewTplOpen(true);
+        }}
+        className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 h-11 px-4 rounded-2xl tsm-grad-gold shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
+      >
+        <Plus className="w-4 h-4" />
+        <span>New Template</span>
+      </button>
+
+      {/* New Template Modal */}
+      <ModalSheet
+        open={newTplOpen}
+        onClose={() => !tplBusy && setNewTplOpen(false)}
+        title="Create Sizing Template"
+        maxWidth="max-w-sm"
+        footer={
+          <>
+            <CompactButton variant="outlined" onClick={() => setNewTplOpen(false)} disabled={tplBusy}>
+              Cancel
+            </CompactButton>
+            <CompactButton
+              variant="gold"
+              disabled={!tplName.trim() || tplBusy}
+              onClick={async () => {
+                setTplBusy(true);
+                try {
+                  const id = await saveSizingTemplate(activeOwnerId, { name: tplName });
+                  if (id) {
+                    showToast('Template created');
+                    setNewTplOpen(false);
+                  }
+                } finally {
+                  setTplBusy(false);
+                }
+              }}
+            >
+              {tplBusy ? 'Saving...' : 'Create'}
+            </CompactButton>
+          </>
+        }
+      >
+        <CompactInput
+          label="Template Name"
+          value={tplName}
+          onChange={(e) => setTplName(e.target.value)}
+          placeholder="e.g., Shalwar Kameez / شلوار-قمیص"
+        />
+      </ModalSheet>
+
+      {/* Edit Template & Parameters Builder */}
+      <ModalSheet
+        open={Boolean(editingTpl)}
+        onClose={() => setEditingTpl(null)}
+        title="Default Sizing Template"
+        subtitle={editingTpl?.name}
+        maxWidth="max-w-lg"
+        footer={
+          <CompactButton
+            variant="gold"
+            onClick={async () => {
+              if (editingTpl && editTplName.trim() && editTplName.trim() !== editingTpl.name) {
+                await saveSizingTemplate(activeOwnerId, { id: editingTpl.id, name: editTplName });
+              }
+              setEditingTpl(null);
+            }}
+          >
+            Finished Editing
+          </CompactButton>
+        }
+      >
+        <div className="space-y-3">
+          <CompactInput label="Template Name" value={editTplName} onChange={(e) => setEditTplName(e.target.value)} />
+
+          {/* Existing parameters */}
+          <div className="space-y-1.5 max-h-48 overflow-y-auto">
+            {editingFields.map((f) => (
+              <div
+                key={f.id}
+                className="rounded-xl border border-[var(--tsm-outline-variant)] bg-[var(--tsm-bg)] px-2.5 py-2 flex items-center justify-between gap-2"
+              >
+                <div className="min-w-0">
+                  <div className="text-xs font-bold flex items-center gap-1.5">
+                    <span dir="auto" className="truncate">{f.label}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${f.isDemand ? 'bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)]' : 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)]'}`}>
+                      {f.isDemand ? 'Style Demand' : 'Fitting Size'}
+                    </span>
+                    <span className="text-[9px] text-[var(--tsm-on-surface-variant)]">{f.type}</span>
+                  </div>
+                  {f.options && <div className="text-[10px] text-[var(--tsm-on-surface-variant)] truncate" dir="auto">{f.options}</div>}
+                  {f.hasSubInput && (
+                    <div className="text-[10px] text-[var(--tsm-tertiary)] truncate">
+                      ↳ {f.subInputLabel} ({f.subInputType}){f.subInputTargetOption ? ` when "${f.subInputTargetOption}"` : ''}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => loadFieldIntoForm(f)}
+                    className="w-6 h-6 rounded-full bg-[var(--tsm-surface)] flex items-center justify-center cursor-pointer"
+                  >
+                    <Pencil className="w-3 h-3" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void softDeleteMeasurementField(activeOwnerId, f.id).then(() => showToast('Parameter removed'))}
+                    className="w-6 h-6 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Add / Update Parameter Form */}
+          <div className="rounded-xl border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] p-3 space-y-2.5">
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setFIsDemand(false);
+                  if (!editingFieldId) setFType('NUMBER');
+                }}
+                className={`h-7 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  !fIsDemand ? 'tsm-grad-gold' : 'bg-[var(--tsm-surface-variant)] text-[var(--tsm-on-surface-variant)]'
+                }`}
+              >
+                Fitting Size
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFIsDemand(true);
+                  if (!editingFieldId) setFType('RADIO');
+                }}
+                className={`h-7 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  fIsDemand ? 'tsm-grad-emerald' : 'bg-[var(--tsm-surface-variant)] text-[var(--tsm-on-surface-variant)]'
+                }`}
+              >
+                Style Demand
+              </button>
+            </div>
+
+            <CompactInput label="Parameter Label" value={fLabel} onChange={(e) => setFLabel(e.target.value)} placeholder="e.g., Length / لمبائی" />
+
+            <div>
+              <span className="block text-[11px] font-semibold text-[var(--tsm-on-surface-variant)] mb-1">Input Format</span>
+              <div className="grid grid-cols-4 gap-1">
+                {(['NUMBER', 'TEXT', 'RADIO', 'CHECKBOX'] as MeasurementFieldType[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setFType(t)}
+                    className={`h-7 rounded-lg text-[10px] font-bold border cursor-pointer ${
+                      fType === t
+                        ? 'bg-[var(--tsm-primary)] text-white border-[var(--tsm-primary)]'
+                        : 'bg-[var(--tsm-bg)] border-[var(--tsm-outline-variant)]'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {fType === 'RADIO' && (
+              <CompactInput
+                label="Choices (comma-separated)"
+                value={fOptions}
+                onChange={(e) => setFOptions(e.target.value)}
+                placeholder="چورس, گول, کٹ"
+              />
+            )}
+
+            <div className="flex items-center gap-4 text-[11px] font-semibold">
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked={fHasSub} onChange={(e) => setFHasSub(e.target.checked)} className="accent-[var(--tsm-tertiary)]" />
+                <span>Add Sub-Input / Nested Option</span>
+              </label>
+              <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked={fHasNote} onChange={(e) => setFHasNote(e.target.checked)} className="accent-[var(--tsm-primary)]" />
+                <span>Field Note</span>
+              </label>
+            </div>
+
+            {fHasSub && (
+              <div className="rounded-xl border border-[var(--tsm-tertiary)]/50 bg-[var(--tsm-tertiary-container)]/25 p-2.5 space-y-2">
+                <CompactInput label="Sub-Input Label" value={fSubLabel} onChange={(e) => setFSubLabel(e.target.value)} placeholder="e.g., Cuff Width" />
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="block">
+                    <span className="block text-[10px] font-semibold text-[var(--tsm-on-surface-variant)] mb-1">Sub-Input Format</span>
+                    <select
+                      value={fSubType}
+                      onChange={(e) => setFSubType(e.target.value as MeasurementFieldType)}
+                      className="w-full h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
+                    >
+                      <option value="TEXT">TEXT</option>
+                      <option value="NUMBER">NUMBER</option>
+                      <option value="RADIO">RADIO</option>
+                      <option value="CHECKBOX">CHECKBOX</option>
+                    </select>
+                  </label>
+                  <CompactInput
+                    label="Target Option to trigger"
+                    value={fSubTarget}
+                    onChange={(e) => setFSubTarget(e.target.value)}
+                    placeholder="Blank = always show"
+                  />
+                </div>
+                {fSubType === 'RADIO' && (
+                  <CompactInput
+                    label="Sub-Input Choices (comma-separated)"
+                    value={fSubOptions}
+                    onChange={(e) => setFSubOptions(e.target.value)}
+                  />
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2 pt-1">
+              <CompactButton
+                variant={editingFieldId ? 'emerald' : 'gold'}
+                disabled={!fLabel.trim() || fBusy}
+                onClick={() => void handleSaveField()}
+                className="flex-1"
+              >
+                {fBusy ? 'Saving...' : editingFieldId ? 'Update Input Parameter' : '+ Add Input Parameter'}
+              </CompactButton>
+              {editingFieldId && (
+                <CompactButton variant="outlined" onClick={() => resetFieldForm(fIsDemand)}>
+                  Cancel Edit
+                </CompactButton>
+              )}
+            </div>
+          </div>
+        </div>
+      </ModalSheet>
+
+      <ConfirmDialog
+        open={Boolean(delTpl)}
+        title="Delete Template"
+        message={`Delete "${delTpl?.name}"? Previously saved measurement cards keep their snapshot values.`}
+        confirmLabel="Delete"
+        busy={delBusy}
+        onCancel={() => setDelTpl(null)}
+        onConfirm={async () => {
+          if (!delTpl) return;
+          setDelBusy(true);
+          try {
+            await softDeleteTemplate(activeOwnerId, delTpl.id);
+            showToast('Template deleted');
+            setDelTpl(null);
+          } finally {
+            setDelBusy(false);
+          }
+        }}
+      />
+    </div>
+  );
+};
