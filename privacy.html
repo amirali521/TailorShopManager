@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy</title>
+  <title>Privacy Policy — TailorShopManager</title>
+  <meta name="description" content="Official Privacy Policy for TailorShopManager Android app and Web App (PWA), covering Google Sign-In, Firestore cloud sync, Helper & B2B collaboration, Partner Chat, JSON backups, and data deletion." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -20,63 +21,114 @@
     }
   </script>
 </head>
-<body class="bg-gray-50 text-gray-800 font-sans antialiased selection:bg-blue-100 min-h-screen py-16 px-4">
+<body class="bg-[#F6F4EB] text-gray-800 font-sans antialiased selection:bg-[#8B6B3F]/20 min-h-screen py-12 px-4">
 
-  <div class="max-w-3xl mx-auto bg-white border border-gray-200 rounded-lg shadow-sm p-8 sm:p-12">
-    
-    <!-- Elegant Back to Home Navigation -->
-    <div class="mb-6 flex justify-start">
+  <div class="max-w-3xl mx-auto bg-white border border-[#E5DECE] rounded-xl shadow-sm p-8 sm:p-12">
+
+    <div class="mb-6 flex items-center justify-between gap-4">
       <a href="/" class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8B6B3F] hover:text-gray-900 transition-colors duration-200">
         &larr; Back to Home Page
       </a>
+      <a href="/delete-account.html" class="text-xs font-semibold uppercase tracking-wider text-red-700 hover:underline">
+        Data Deletion Guide &rarr;
+      </a>
     </div>
 
-    <header class="border-b border-gray-100 pb-8 mb-8 text-center sm:text-left">
+    <header class="border-b border-[#E5DECE] pb-6 mb-8">
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-[#4F5D2F]/10 border border-[#4F5D2F]/20 rounded text-[11px] font-semibold text-[#4F5D2F] uppercase tracking-wider mb-3">
+        Android App &amp; Web App (PWA)
+      </div>
       <h1 class="text-3xl font-bold tracking-tight text-gray-900">Privacy Policy</h1>
-      <p class="text-sm text-gray-500 mt-2">Last Updated: June 22, 2026</p>
+      <p class="text-sm text-gray-500 mt-2">TailorShopManager (<code>com.tailorshopmanager.tsm</code>) &bull; Last Updated: December 21, 2026</p>
     </header>
 
     <main class="space-y-8 text-gray-600 leading-relaxed text-sm sm:text-base">
-      
-      <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-gray-900">1. Data Storage & Local Protection</h2>
-        <p>
-          We value your privacy. The application operates primarily offline. All customer records, measurement specifications, work-log tracking, and related tailoring files are processed locally on your device. These details remain in your local workspace sandbox to guarantee maximum privacy and autonomy.
-        </p>
+
+      <section class="p-4 rounded-lg bg-[#FBF9F3] border border-[#E5DECE] text-sm text-gray-700">
+        <strong>Summary:</strong> TailorShopManager helps tailoring shops manage customers, measurements (English &amp; Urdu/RTL), orders, billing ledgers, fabric inventory, staff piecework wages, optional Helper access, optional B2B supplier/buyer ledgers, and partner chat with sizing card sharing. We use <strong>Google Sign-In</strong> and <strong>Google Firebase</strong> to store and sync your records securely across Android and the Web App. We do <strong>not</strong> sell your data, run ad-broker tracking, or share customer measurements for advertising.
       </section>
 
       <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-gray-900">2. Voluntary Cloud Connectivity</h2>
-        <p>
-          Should you explicitly decide to enable real-time coordination or backup features, specific customer indicators are synchronized using secure end-to-end encrypted tunnels. Synchronization profiles are protected via system-enforced authorization rules, and your data remains segregated with strictly private access permissions.
-        </p>
-      </section>
-
-      <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-gray-900">3. Device Permissions & SDK Integrity</h2>
-        <p>
-          We comply strictly with operating system requirements regarding security boundaries:
-        </p>
-        <ul class="list-disc pl-5 space-y-2 mt-2 text-sm text-gray-600">
-          <li><strong>No Hidden Telemetry:</strong> We do not track absolute background location, hardware serial identifiers, or dynamic system diagnostic logs.</li>
-          <li><strong>Selective Camera Usage:</strong> Camera access is used fully local to translate customer barcodes and check in-store design slips; visual streams are never dispatched to cloud systems unless specifically requested by your actions.</li>
-          <li><strong>Right to Erase:</strong> You hold full ownership of your data profiles. You can trigger absolute deletions of any remote profiles instantaneously right through the active dashboard panels.</li>
+        <h2 class="text-lg font-semibold text-gray-900">1. Information You Provide &amp; App Data</h2>
+        <p>When you use TailorShopManager, we collect and store only the information required to run your workspace and enable the features you choose:</p>
+        <ul class="list-disc pl-5 space-y-2 text-sm">
+          <li><strong>Account &amp; Profile Details:</strong> Your Google Sign-In identity (unique user ID, display name, email address), plus optional personal details (proprietor name, phone, address) and optional shop details (shop name, shop phone, shop address) displayed on receipts.</li>
+          <li><strong>Partner Directory Listing:</strong> To allow registered tailors to find each other for Partner Chat, Helper invites, or B2B ledger linking, basic business contact fields (shop name, proprietor/personal name, phone, address, and email) are stored in the in-app directory.</li>
+          <li><strong>Customer &amp; Sizing Records:</strong> Customer names, phone numbers, addresses, notes, custom sizing templates (English &amp; Urdu/RTL), measurement fields, and saved measurement profiles.</li>
+          <li><strong>Orders, Ledgers &amp; Inventory:</strong> Order statuses, billing ledgers, payment records, fabric/material stock counts, purchase/sale rates, and receipt data.</li>
+          <li><strong>Staff &amp; Piecework Wages:</strong> Employee/worker records, piece-rate work entries, wage payments, and payout receipt histories.</li>
+          <li><strong>Optional Helper &amp; B2B Records:</strong> Invite metadata, role permissions (<code>NONE</code>, <code>ADD_ONLY</code>, <code>ADD_AND_EDIT</code>) for Wages and B2B access, linked B2B catalog items, shared invoices, entries, and payment records.</li>
+          <li><strong>In-App Chat &amp; Shared Cards:</strong> Direct messages between registered partners, shared customer sizing cards (copied to a recipient&apos;s workspace only if accepted), invite cards, block lists, and user-submitted abuse/spam reports.</li>
+          <li><strong>Local Device Preferences:</strong> Optional 4&ndash;6 digit App PIN lock settings, light/dark theme preferences, and offline cache data stored locally on your device or browser (never transmitted in plain text as a login password).</li>
         </ul>
       </section>
 
       <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-gray-900">4. Advertising and Third-Party Data Transfer</h2>
+        <h2 class="text-lg font-semibold text-gray-900">2. How We Use Your Data</h2>
+        <ul class="list-disc pl-5 space-y-2 text-sm">
+          <li>Authenticate you via Google Sign-In and keep your shop workspace synchronized in real time across Android and the Web App/PWA.</li>
+          <li>Isolate each shop&apos;s private records under its owner account ID while enforcing permissions for any Helpers you explicitly invite and approve.</li>
+          <li>Deliver in-app alerts and optional notifications (such as Helper requests, B2B invites/entries, and shared measurement cards).</li>
+          <li>Maintain safety and moderation across Partner Chat (handling user blocks and reviewing submitted reports).</li>
+          <li>Allow you to generate receipts and export or import your own unified JSON backups (including shop profile, customers, templates, measurements, inventory, ledgers, orders, payments, and staff records).</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold text-gray-900">3. Third-Party Services &amp; Security</h2>
+        <p>TailorShopManager relies on Google Firebase infrastructure to provide reliable sync and authentication:</p>
+        <ul class="list-disc pl-5 space-y-2 text-sm">
+          <li><strong>Firebase Authentication (Google Sign-In):</strong> Authenticates your account using Google OAuth 2.0. We never see or store your Google password.</li>
+          <li><strong>Cloud Firestore:</strong> Stores your synced workspace, chat threads, B2B links, and directory records over encrypted HTTPS/TLS connections, protected by database security rules.</li>
+          <li><strong>Firebase Cloud Messaging (Android Notifications):</strong> Used to deliver service notifications related to invites, chat, and B2B updates when enabled on Android devices.</li>
+          <li><strong>Local Storage &amp; Offline Caching:</strong> The Android app and Web App/PWA cache data locally on your device/browser for responsive performance, offline access, and optional local PIN lock.</li>
+          <li><strong>External Sharing Actions:</strong> Receipts and sizing cards are only sent to WhatsApp, clipboard, system share sheets, or your printer when you explicitly tap Share, Copy, WhatsApp, or Print.</li>
+        </ul>
+        <p class="text-sm">These Google services process data in accordance with the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" class="text-[#8B6B3F] underline font-medium">Google Privacy Policy</a>.</p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold text-gray-900">4. Data Sharing &amp; Zero Ad Tracking</h2>
         <p>
-          Under no circumstances will we sell, assign, rent, or transfer customer records, measurement ledgers, or associated work schedules to marketing brokers, ad distributors, or third-party syndicates. Your files are entirely isolated and protected from broker harvesting.
+          We do <strong>not</strong> sell, rent, or trade your personal information, customer lists, measurements, or financial ledgers to advertising networks, data brokers, or third-party marketers. Data is shared with another TailorShopManager user <strong>only</strong> when you explicitly initiate an action:
+        </p>
+        <ul class="list-disc pl-5 space-y-2 text-sm">
+          <li><strong>Helper Invitations:</strong> Grants an invited user scoped access strictly to your authorized Wages and/or B2B records until removed or revoked.</li>
+          <li><strong>B2B Partner Links:</strong> Shares wholesale catalog entries, invoices, and payment histories between linked supplier and buyer accounts.</li>
+          <li><strong>Partner Chat &amp; Sizing Cards:</strong> Sends messages or selected customer measurement snapshots only to the recipient you choose.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold text-gray-900">5. Data Retention, Backups &amp; Deletion</h2>
+        <p>
+          Your records remain stored while your account is active so you can access them across devices. You can export a local JSON backup at any time from your workspace settings.
+        </p>
+        <p>
+          You may request deletion of your account and synced data at any time. See our complete <a href="/delete-account.html" class="text-[#8B6B3F] underline font-semibold">Account &amp; Data Deletion Guide</a> for step-by-step instructions. Note that removing your account deletes your private shop records; messages or B2B transaction records already received by another independent shop account may remain visible to that partner for their own business records, and safety reports may be retained as needed to prevent abuse.
         </p>
       </section>
 
-      <section class="space-y-3 pt-6 border-t border-gray-100 text-xs sm:text-sm text-gray-500">
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold text-gray-900">6. Children&apos;s Privacy</h2>
         <p>
-          If you have questions, inquiries, or suggestions regarding this privacy policy statement, you may contact compliance management directly:
+          TailorShopManager is a business management tool intended for tailoring shop owners, artisans, and staff. It is not directed toward children under 13, and we do not knowingly collect personal information from children.
+        </p>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold text-gray-900">7. Changes to This Policy</h2>
+        <p>
+          We may update this Privacy Policy as we add features or update compliance requirements. Any changes will be reflected by updating the &ldquo;Last Updated&rdquo; date above on this page.
+        </p>
+      </section>
+
+      <section class="space-y-3 pt-6 border-t border-[#E5DECE] text-xs sm:text-sm text-gray-500">
+        <p>
+          For privacy questions, compliance inquiries, or data deletion requests, contact us directly:
         </p>
         <p class="mt-2">
-          Email: <a href="mailto:amiralikh.khan02@gmail.com" class="text-blue-600 hover:underline font-medium border-none outline-none">amiralikh.khan02@gmail.com</a>
+          Email: <a href="mailto:amiralikh.khan02@gmail.com" class="text-[#8B6B3F] hover:underline font-semibold">amiralikh.khan02@gmail.com</a>
         </p>
       </section>
 
@@ -85,7 +137,7 @@
   </div>
 
   <footer class="max-w-3xl mx-auto text-center text-xs text-gray-400 mt-8 font-medium">
-    &copy; 2026. All Rights Reserved. Securing Data Privacy & Sovereignty.
+    &copy; 2026 TailorShopManager. All Rights Reserved.
   </footer>
 
 </body>

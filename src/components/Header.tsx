@@ -84,7 +84,14 @@ export default function Header({ activeSection, onNavigate, onInstallClick }: He
           </nav>
 
           {/* Action Buttons */}
-          <div className="hidden lg:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-2.5">
+            <a
+              href="/app"
+              className="px-4 py-2.5 bg-transparent hover:bg-brand-charcoal text-brand-charcoal hover:text-brand-cream border border-brand-gold rounded font-sans text-[11px] tracking-wider uppercase font-extrabold flex items-center justify-center gap-1.5 transition-all duration-300 cursor-pointer no-underline"
+            >
+              <Scissors className="w-3.5 h-3.5 text-brand-gold" />
+              <span>Web App</span>
+            </a>
             <a
               id="header-download-apk-btn"
               href="https://play.google.com/store/apps/details?id=com.tailorshopmanager.tsm"
@@ -129,7 +136,15 @@ export default function Header({ activeSection, onNavigate, onInstallClick }: He
               </button>
             ))}
           </div>
-          <div className="pt-4 border-t border-brand-gold/20 flex flex-col gap-3 items-center">
+          <div className="pt-4 border-t border-brand-gold/20 flex flex-col gap-2.5 items-center">
+            <a
+              href="/app"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="w-full py-3 bg-transparent border border-brand-gold text-brand-charcoal hover:bg-brand-charcoal hover:text-brand-cream rounded font-sans text-xs tracking-wider uppercase font-extrabold flex items-center justify-center gap-2 transition-all duration-300 cursor-pointer no-underline"
+            >
+              <Scissors className="w-4 h-4 text-brand-gold" />
+              <span>Launch Web App</span>
+            </a>
             <a
               id="mobile-menu-download-apk"
               href="https://play.google.com/store/apps/details?id=com.tailorshopmanager.tsm"

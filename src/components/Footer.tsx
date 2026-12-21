@@ -10,6 +10,7 @@ export default function Footer({ onNavigate, onPrivacyPolicyClick, onDeleteAccou
   const links = [
     { label: "Home", id: "home", isExternal: false },
     { label: "Features", id: "features", isExternal: false },
+    { label: "Web App", id: "/app", isExternal: true },
     { label: "About Us", id: "about", isExternal: false },
     { label: "Privacy Policy", id: "/privacy.html", isExternal: true, onClick: onPrivacyPolicyClick },
     { label: "Data Deletion", id: "/delete-account.html", isExternal: true, onClick: onDeleteAccountClick },
@@ -51,7 +52,7 @@ export default function Footer({ onNavigate, onPrivacyPolicyClick, onDeleteAccou
                 TailorShopManager
               </span>
               <span className="text-[8px] tracking-widest text-brand-gold font-mono uppercase block -mt-1 leading-none">
-                Bespoke Tailoring OS
+                Android App &amp; Web App (PWA)
               </span>
             </div>
           </div>
@@ -97,9 +98,9 @@ export default function Footer({ onNavigate, onPrivacyPolicyClick, onDeleteAccou
             <span>Crafted for tailored excellence © 2026 TailorShopManager.</span>
           </div>
           <div className="flex items-center gap-3">
-            <span>Secure Offline Sandbox</span>
+            <span>Google Sign-In Sync</span>
             <span>•</span>
-            <span>No Ad Cookies</span>
+            <span>No Ad Trackers</span>
           </div>
         </div>
 

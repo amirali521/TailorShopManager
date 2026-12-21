@@ -78,7 +78,7 @@ function SupportWebsite() {
             <div className="flex-1 max-w-2xl text-left">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-gold/10 border border-brand-gold/30 rounded-full text-[10px] font-mono font-bold text-brand-gold uppercase tracking-wider mb-6">
                 <Scissors className="w-3.5 h-3.5" />
-                <span>Atelier Software Suite V1.2</span>
+                <span>Android App &amp; Live Web App (PWA)</span>
               </div>
 
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-brand-charcoal leading-none mb-6">
@@ -86,7 +86,7 @@ function SupportWebsite() {
               </h1>
 
               <p className="text-sm sm:text-base text-brand-slate leading-relaxed font-sans mb-8">
-                Preserve artisanal nomenclature while streamlining modern boutique workflows. Save precise customer sizing blueprints, manage tailors&apos; piecework wages, track rolled fabric yardage, and export clean retro docket tickets — offline-first or synchronized via secure cloud backup.
+                Manage customers, English &amp; Urdu/RTL sizing templates, orders, fabric inventory, staff piecework wages, and clean shareable receipts—with optional Helper permissions, B2B wholesale ledgers, Partner Chat, JSON backups, and live Google Sign-In cloud sync across Android and the Web App.
               </p>
 
               <div className="flex flex-wrap gap-4 items-center mb-8">
@@ -109,7 +109,7 @@ function SupportWebsite() {
               </div>
 
               <div className="border-t border-brand-gold/20 pt-6 flex flex-wrap gap-x-8 gap-y-3 text-[11px] font-mono text-zinc-500">
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <div className="flex text-brand-gold">
                     <Star className="w-3.5 h-3.5 fill-current" />
                     <Star className="w-3.5 h-3.5 fill-current" />
@@ -117,11 +117,11 @@ function SupportWebsite() {
                     <Star className="w-3.5 h-3.5 fill-current" />
                     <Star className="w-3.5 h-3.5 fill-current" />
                   </div>
-                  <span>Trusted by 1,200+ Master Cutters</span>
+                  <span>Live Sync on Android &amp; Web App</span>
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-brand-moss" />
-                  <span>Verified 100% Secure & Zero Telemetry</span>
+                  <span>Google Sign-In &bull; No Ad Trackers</span>
                 </div>
               </div>
             </div>

@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Account & Data Deletion Guide</title>
+  <title>Account &amp; Data Deletion Guide — TailorShopManager</title>
+  <meta name="description" content="Official instructions for deleting your TailorShopManager account and synced data across the Android app and Web App (PWA)." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -20,81 +21,80 @@
     }
   </script>
 </head>
-<body class="bg-gray-50 text-gray-800 font-sans antialiased selection:bg-red-100 min-h-screen py-16 px-4">
+<body class="bg-[#F6F4EB] text-gray-800 font-sans antialiased selection:bg-red-100 min-h-screen py-12 px-4">
 
-  <div class="max-w-3xl mx-auto bg-white border border-gray-200 rounded-lg shadow-sm p-8 sm:p-12">
-    
-    <!-- Elegant Back to Home Navigation -->
-    <div class="mb-6 flex justify-start">
+  <div class="max-w-3xl mx-auto bg-white border border-[#E5DECE] rounded-xl shadow-sm p-8 sm:p-12">
+
+    <div class="mb-6 flex items-center justify-between gap-4">
       <a href="/" class="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8B6B3F] hover:text-gray-900 transition-colors duration-200">
         &larr; Back to Home Page
       </a>
+      <a href="/privacy.html" class="text-xs font-semibold uppercase tracking-wider text-[#8B6B3F] hover:underline">
+        Privacy Policy &rarr;
+      </a>
     </div>
 
-    <header class="border-b border-gray-100 pb-8 mb-8 text-center sm:text-left">
+    <header class="border-b border-[#E5DECE] pb-6 mb-8">
       <div class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 border border-red-200 rounded text-xs font-semibold text-red-700 uppercase tracking-wider mb-3">
         Data Protection Compliance
       </div>
-      <h1 class="text-3xl font-bold tracking-tight text-gray-900">Account & User Data Deletion Guide</h1>
-      <p class="text-sm text-gray-500 mt-2">Official compliance instruction sheet • Last Updated: June 28, 2026</p>
+      <h1 class="text-3xl font-bold tracking-tight text-gray-900">Account &amp; User Data Deletion Guide</h1>
+      <p class="text-sm text-gray-500 mt-2">TailorShopManager (<code>com.tailorshopmanager.tsm</code> &amp; Web App/PWA) &bull; Last Updated: December 21, 2026</p>
     </header>
 
     <main class="space-y-8 text-gray-600 leading-relaxed text-sm sm:text-base">
-      
+
       <section class="space-y-3">
         <h2 class="text-lg font-semibold text-gray-900">1. Overview of Data Ownership</h2>
         <p>
-          At TailorShopManager, we adhere strictly to user data sovereignty. Any client measurements, tailoring records, employee ledgers, or profile credentials belong entirely to you. You retain absolute control over your personal account status and have the right to request or execute complete erasure of your data at any time.
+          You own your shop&apos;s customer records, measurement templates, orders, fabric inventory, staff wage ledgers, and profile details. Before deleting your account, we recommend exporting a local backup copy using the <strong>JSON Backup</strong> tool in Profile / Settings.
         </p>
       </section>
 
       <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-gray-900">2. Method A: Instantaneous In-App Deletion</h2>
+        <h2 class="text-lg font-semibold text-gray-900">2. Method A: Email Deletion Request (Android &amp; Web App)</h2>
         <p>
-          The fastest and most direct route to wipe all of your records is directly inside our Android mobile application:
+          To permanently delete your TailorShopManager account and all private cloud-synced records associated with your Google Sign-In profile, send a request from your registered email address:
         </p>
-        <ol class="list-decimal pl-5 space-y-2 mt-2 text-sm text-gray-600">
-          <li>Launch the <strong>TailorShopManager</strong> mobile APK on your Android device.</li>
-          <li>Navigate to the <strong>Account Settings</strong> or <strong>Ledger/Profile</strong> section.</li>
-          <li>Select the option labeled <strong>"Delete My Account and All Synced Data"</strong>.</li>
-          <li>Confirm the prompt. This action immediately deletes your local database workspace sandbox and triggers an absolute, cascading deletion across all connected database endpoints instantly.</li>
-        </ol>
-      </section>
-
-      <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-gray-900">3. Method B: Manual Data Deletion Request</h2>
-        <p>
-          If you have uninstalled the application or can no longer access your active device, you can lodge a formal deletion request through our compliance administration.
-        </p>
-        <div class="p-5 bg-red-50/50 border border-red-100 rounded-md space-y-3 mt-3 text-sm">
-          <p class="font-medium text-gray-900">Please draft an email containing the following detail structure:</p>
-          <ul class="list-disc pl-5 space-y-1 text-gray-600">
+        <div class="p-5 bg-red-50/60 border border-red-100 rounded-lg space-y-3 mt-3 text-sm">
+          <p class="font-medium text-gray-900">Please include the following details:</p>
+          <ul class="list-disc pl-5 space-y-1 text-gray-700">
             <li><strong>Subject Line:</strong> TailorShopManager - Account Deletion Request</li>
-            <li><strong>Account Email:</strong> The registered email address associated with your synchronized profile.</li>
-            <li><strong>Atelier/Shop Name:</strong> Registered business coordinates (if applicable).</li>
+            <li><strong>Google Account Email:</strong> The email address used to sign in to TailorShopManager.</li>
+            <li><strong>Shop / Proprietor Name:</strong> Your saved profile or shop name (if configured).</li>
           </ul>
-          <p class="text-gray-600 mt-2">
-            Dispatch this request directly to our secure inbox: <a href="mailto:amiralikh.khan02@gmail.com" class="text-red-700 underline font-semibold">amiralikh.khan02@gmail.com</a>
+          <p class="text-gray-700 mt-2">
+            Send your request to: <a href="mailto:amiralikh.khan02@gmail.com?subject=TailorShopManager%20-%20Account%20Deletion%20Request" class="text-red-700 underline font-semibold">amiralikh.khan02@gmail.com</a>
           </p>
         </div>
         <p class="text-xs text-gray-500 italic mt-2">
-          Note: For security reasons, we will perform validation checks to verify ownership of the account before deletion. Once verified, all cloud records and synchronized buckets will be permanently wiped within 48 to 72 hours.
+          After verifying ownership of the Google account, your private cloud records, directory listing, and active Helper links will be permanently removed within 48 to 72 hours.
         </p>
       </section>
 
       <section class="space-y-3">
-        <h2 class="text-lg font-semibold text-gray-900">4. Retained Records & Log Policy</h2>
+        <h2 class="text-lg font-semibold text-gray-900">3. What Gets Deleted vs. Retained</h2>
+        <ul class="list-disc pl-5 space-y-2 text-sm">
+          <li><strong>Permanently Deleted:</strong> Your user profile, public branding metadata, in-app directory listing, customers, sizing templates, measurement fields and values, orders, ledgers, payments, inventory items, employees, staff work &amp; payment records, B2B catalog items, and active Helper links/invites owned by your account.</li>
+          <li><strong>Local Device Data:</strong> Signing out, clearing browser storage (for the Web App/PWA), or uninstalling the Android app clears cached offline records and local PIN/theme preferences on that device.</li>
+          <li><strong>Shared Partner Records:</strong> If you previously sent chat messages, accepted B2B wholesale entries, or shared customer sizing cards that another independent shop already accepted, copies retained inside that other shop&apos;s own records may remain available to them for bookkeeping continuity.</li>
+          <li><strong>Safety Reports:</strong> Abuse or spam reports may be retained temporarily as necessary to protect users and prevent misuse.</li>
+        </ul>
+      </section>
+
+      <section class="space-y-3">
+        <h2 class="text-lg font-semibold text-gray-900">4. Removing Helper Access Without Deleting Your Account</h2>
         <p>
-          Upon completion of either deletion method, 100% of your customer records, tailor charts, sizing sheets, inventory items, and billing details are permanently and irreversibly purged from our servers. We do not maintain secondary backup copies or shadow records of deleted client data.
+          If you are linked as a <strong>Helper</strong> under another shop owner&apos;s workspace and only want to disconnect, open <strong>Profile &rarr; Leave Helper</strong> (or ask the shop owner to remove you in <strong>Staff Station</strong>). Your own shop records remain untouched.
         </p>
       </section>
 
-      <section class="space-y-3 pt-6 border-t border-gray-100 text-xs sm:text-sm text-gray-500">
+      <section class="space-y-3 pt-6 border-t border-[#E5DECE] text-xs sm:text-sm text-gray-500">
         <p>
-          If you have technical questions or struggle to access the deletion controls in the mobile APK interface, contact support:
+          Need help exporting a backup or confirming deletion status? Contact support:
         </p>
         <p class="mt-2">
-          Email Support: <a href="mailto:amiralikh.khan02@gmail.com" class="text-blue-600 hover:underline font-medium border-none outline-none">amiralikh.khan02@gmail.com</a>
+          Email: <a href="mailto:amiralikh.khan02@gmail.com" class="text-[#8B6B3F] hover:underline font-semibold">amiralikh.khan02@gmail.com</a>
         </p>
       </section>
 
@@ -103,7 +103,7 @@
   </div>
 
   <footer class="max-w-3xl mx-auto text-center text-xs text-gray-400 mt-8 font-medium">
-    &copy; 2026. All Rights Reserved. Compliant with Data Protection Standards.
+    &copy; 2026 TailorShopManager. All Rights Reserved.
   </footer>
 
 </body>

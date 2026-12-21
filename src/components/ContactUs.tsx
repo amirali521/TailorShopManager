@@ -21,8 +21,14 @@ export default function ContactUs() {
     setTimeout(() => {
       setLoading(false);
       setIsSubmitted(true);
-    }, 1200);
+    }, 300);
   };
+
+  const mailtoHref = `mailto:amiralikh.khan02@gmail.com?subject=${encodeURIComponent(
+    `TailorShopManager Support - ${formData.shopName || formData.name}`
+  )}&body=${encodeURIComponent(
+    `Name: ${formData.name}\nEmail: ${formData.shopEmail}\nShop: ${formData.shopName}\n\nMessage:\n${formData.message}`
+  )}`;
 
   return (
     <section id="contact" className="py-24 bg-[#FCFAF2] border-b border-brand-gold/20 scroll-mt-16">
@@ -126,34 +132,43 @@ export default function ContactUs() {
                   </div>
                 </form>
               ) : (
-                /* SUCCESS STATE (Tear ripped docket layout) */
-                <div className="flex flex-col items-center justify-center text-center py-12 animate-fadeIn">
+                /* SUCCESS STATE */
+                <div className="flex flex-col items-center justify-center text-center py-10 animate-fadeIn">
                   <div className="w-14 h-14 bg-[#4F5D2F]/10 border border-[#4F5D2F]/20 rounded-full flex items-center justify-center text-brand-moss mb-4">
                     <Check className="w-6 h-6" />
                   </div>
                   <h3 className="font-serif text-2xl font-bold text-brand-charcoal mb-2">
-                    Bespoke Docket Transmitted!
+                    Message Ready to Send
                   </h3>
-                  <p className="text-xs text-brand-slate max-w-sm mb-6 leading-relaxed">
-                    Thank you, <strong>{formData.name}</strong>. Your workshop credentials note has been logged. We will contact you at <strong>{formData.shopEmail}</strong> within 24 hours.
+                  <p className="text-xs text-brand-slate max-w-sm mb-5 leading-relaxed">
+                    Thank you, <strong>{formData.name}</strong>. Click below to open your email app with this inquiry addressed to our support team.
                   </p>
-                  
-                  <div className="w-full max-w-xs border border-dashed border-brand-gold/30 bg-brand-eggshell/50 rounded-lg p-4 text-[10px] font-mono text-left space-y-1 text-zinc-500">
-                    <div><span className="font-bold uppercase text-brand-gold block text-[9px] mb-1">Docket specs:</span></div>
+
+                  <div className="w-full max-w-xs border border-dashed border-brand-gold/30 bg-brand-eggshell/50 rounded-lg p-4 text-[10px] font-mono text-left space-y-1 text-zinc-600 mb-5">
+                    <div className="font-bold uppercase text-brand-gold text-[9px] mb-1">Inquiry summary:</div>
                     <div>• SHOP: {formData.shopName || "Unspecified"}</div>
                     <div>• EMAIL: {formData.shopEmail}</div>
-                    <div>• PROTOCOL STATUS: Pending Intake</div>
+                    <div>• TO: amiralikh.khan02@gmail.com</div>
                   </div>
 
-                  <button 
-                    onClick={() => {
-                      setIsSubmitted(false);
-                      setFormData({ name: "", shopEmail: "", shopName: "", message: "" });
-                    }}
-                    className="mt-6 px-4 py-1.5 border border-brand-gold/40 text-brand-gold hover:bg-brand-gold hover:text-white rounded text-[10px] font-bold uppercase transition"
-                  >
-                    Send Another Ticket
-                  </button>
+                  <div className="flex flex-wrap items-center justify-center gap-3">
+                    <a
+                      href={mailtoHref}
+                      className="px-5 py-2.5 bg-brand-gold hover:bg-brand-charcoal text-brand-cream rounded text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 transition no-underline"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Open in Email App</span>
+                    </a>
+                    <button
+                      onClick={() => {
+                        setIsSubmitted(false);
+                        setFormData({ name: "", shopEmail: "", shopName: "", message: "" });
+                      }}
+                      className="px-4 py-2.5 border border-brand-gold/40 text-brand-gold hover:bg-brand-gold hover:text-white rounded text-[10px] font-bold uppercase transition cursor-pointer"
+                    >
+                      Edit Message
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -189,11 +204,11 @@ export default function ContactUs() {
                     </div>
                     <div>
                       <span className="block text-[9px] text-zinc-400 font-mono font-bold uppercase">DIRECT MAILBOX</span>
-                      <a 
-                        href="mailto:support@tailorshopmanager.com" 
-                        className="text-sm font-bold text-brand-charcoal hover:text-brand-gold underline font-mono"
+                      <a
+                        href="mailto:amiralikh.khan02@gmail.com"
+                        className="text-sm font-bold text-brand-charcoal hover:text-brand-gold underline font-mono break-all"
                       >
-                        support@tailorshopmanager.com
+                        amiralikh.khan02@gmail.com
                       </a>
                     </div>
                   </div>
@@ -216,10 +231,10 @@ export default function ContactUs() {
               {/* Helpful footer detail card inside the column */}
               <div className="bg-brand-cream border border-brand-gold/20 p-4 rounded-lg relative">
                 <h4 className="text-[10px] font-mono font-bold text-brand-gold uppercase mb-1">
-                  ⚡ INSTANT DEPLOYMENT
+                  ⚡ ANDROID &amp; WEB APP SYNC
                 </h4>
                 <p className="text-[11px] text-brand-slate leading-normal">
-                  The Android app is fully offline-first. To start using TailorShopManager in your shop, simply click "Get on Google Play", install on your device, and configure your first sizing registry template in 30 seconds.
+                  Install TailorShopManager from Google Play or tap &ldquo;Launch Web App&rdquo; right in your browser. Sign in with Google to keep customers, templates, orders, inventory, wages, Helpers, and B2B ledgers synced automatically.
                 </p>
               </div>
 
