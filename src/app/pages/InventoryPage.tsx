@@ -13,7 +13,7 @@ import {
 } from '../components/CompactUI';
 
 export const InventoryPage: React.FC = () => {
-  const { activeOwnerId, inventory, sellerEntries, showToast } = useApp();
+  const { activeOwnerId, isSubUser, inventory, sellerEntries, showToast } = useApp();
 
   const [modal, setModal] = useState<{ open: boolean; editing: InventoryItem | null }>({
     open: false,
@@ -79,19 +79,25 @@ export const InventoryPage: React.FC = () => {
   };
 
   const handleSave = async () => {
-    if (!name.trim() || busy) return;
+    if (isSubUser || !name.trim() || busy) return;
     setBusy(true);
     try {
-      await saveInventoryItem(activeOwnerId, {
-        id: modal.editing?.id,
-        name,
-        unitType,
-        purchasePrice: Number(purchasePrice) || 0,
-        sellingPrice: Number(sellingPrice) || 0,
-        stockQuantity: Math.round(Number(stockQty) || 0),
-      });
+      await saveInventoryItem(
+        activeOwnerId,
+        {
+          id: modal.editing?.id,
+          name,
+          unitType,
+          purchasePrice: Number(purchasePrice) || 0,
+          sellingPrice: Number(sellingPrice) || 0,
+          stockQuantity: Math.round(Number(stockQty) || 0),
+        },
+        { isSubUser }
+      );
       showToast(modal.editing ? 'Supply item updated' : 'Supply item added');
       setModal({ open: false, editing: null });
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to save item');
     } finally {
       setBusy(false);
     }
@@ -132,10 +138,12 @@ export const InventoryPage: React.FC = () => {
           title="Empty Tailor Supplies"
           subtitle="Track threads, cloth rolls, buttons, and sewing materials to compute live profit sheets."
           action={
-            <CompactButton variant="emerald" onClick={openAdd}>
-              <Plus className="w-3.5 h-3.5" />
-              <span>Material</span>
-            </CompactButton>
+            !isSubUser ? (
+              <CompactButton variant="emerald" onClick={openAdd}>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Material</span>
+              </CompactButton>
+            ) : undefined
           }
         />
       ) : (
@@ -173,22 +181,24 @@ export const InventoryPage: React.FC = () => {
                     Profit/Unit: {unitProfit >= 0 ? '+' : ''}
                     {formatCompactAmount(unitProfit)}
                   </span>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => openEdit(item)}
-                      className="w-7 h-7 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDelItem(item)}
-                      className="w-7 h-7 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                  {!isSubUser && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => openEdit(item)}
+                        className="w-7 h-7 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDelItem(item)}
+                        className="w-7 h-7 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -197,18 +207,20 @@ export const InventoryPage: React.FC = () => {
       )}
 
       {/* Emerald FAB "+ Material" */}
-      <button
-        type="button"
-        onClick={openAdd}
-        className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 h-11 px-4 rounded-2xl tsm-grad-emerald shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
-      >
-        <Plus className="w-4 h-4" />
-        <span>Material</span>
-      </button>
+      {!isSubUser && (
+        <button
+          type="button"
+          onClick={openAdd}
+          className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 h-11 px-4 rounded-2xl tsm-grad-emerald shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Material</span>
+        </button>
+      )}
 
       {/* Add / Edit Supply Item Modal */}
       <ModalSheet
-        open={modal.open}
+        open={modal.open && !isSubUser}
         onClose={() => !busy && setModal({ open: false, editing: null })}
         title={modal.editing ? 'Edit Supply Item' : 'Add Supply Item'}
         maxWidth="max-w-sm"
@@ -253,7 +265,7 @@ export const InventoryPage: React.FC = () => {
       </ModalSheet>
 
       <ConfirmDialog
-        open={Boolean(delItem)}
+        open={Boolean(delItem) && !isSubUser}
         title="Delete Supply Item"
         message={`Remove "${delItem?.name}" from inventory?`}
         confirmLabel="Delete"
@@ -263,9 +275,11 @@ export const InventoryPage: React.FC = () => {
           if (!delItem) return;
           setDelBusy(true);
           try {
-            await softDeleteInventoryItem(activeOwnerId, delItem.id);
+            await softDeleteInventoryItem(activeOwnerId, delItem.id, { isSubUser });
             showToast('Item deleted');
             setDelItem(null);
+          } catch (e) {
+            showToast(e instanceof Error ? e.message : 'Failed to delete item');
           } finally {
             setDelBusy(false);
           }

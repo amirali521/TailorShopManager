@@ -13,8 +13,12 @@ import type {
 
 export async function saveCustomer(
   ownerId: string,
-  data: { id?: string; name: string; phone: string; address: string }
+  data: { id?: string; name: string; phone: string; address: string },
+  options?: { isSubUser?: boolean }
 ): Promise<string | null> {
+  if (options?.isSubUser && data.id) {
+    throw new Error('Helpers cannot edit existing customer records.');
+  }
   const opKey = `save_customer_${data.id || 'new'}_${data.name.trim()}`;
   return runGuarded(opKey, async () => {
     const id = data.id || newId();
@@ -34,7 +38,14 @@ export async function saveCustomer(
   });
 }
 
-export async function softDeleteCustomer(ownerId: string, customerId: string): Promise<void> {
+export async function softDeleteCustomer(
+  ownerId: string,
+  customerId: string,
+  options?: { isSubUser?: boolean }
+): Promise<void> {
+  if (options?.isSubUser) {
+    throw new Error('Helpers cannot delete customer records.');
+  }
   await runGuarded(`del_customer_${customerId}`, async () => {
     await setDoc(
       doc(db, 'users', ownerId, 'customers', customerId),
@@ -46,8 +57,12 @@ export async function softDeleteCustomer(ownerId: string, customerId: string): P
 
 export async function saveSizingTemplate(
   ownerId: string,
-  data: { id?: string; name: string }
+  data: { id?: string; name: string },
+  options?: { isSubUser?: boolean }
 ): Promise<string | null> {
+  if (options?.isSubUser) {
+    throw new Error('Helpers cannot modify sizing templates.');
+  }
   return runGuarded(`save_template_${data.id || 'new'}`, async () => {
     const id = data.id || newId();
     const payload: SizingTemplate = {
@@ -63,7 +78,17 @@ export async function saveSizingTemplate(
   });
 }
 
-export async function softDeleteTemplate(ownerId: string, templateId: string): Promise<void> {
+export async function softDeleteTemplate(
+  ownerId: string,
+  templateId: string,
+  options?: { isSubUser?: boolean; isDefault?: boolean }
+): Promise<void> {
+  if (options?.isSubUser) {
+    throw new Error('Helpers cannot delete sizing templates.');
+  }
+  if (options?.isDefault || templateId.startsWith('default_shalwar_kameez_template_')) {
+    throw new Error('Default template cannot be deleted.');
+  }
   await runGuarded(`del_template_${templateId}`, async () => {
     await setDoc(
       doc(db, 'users', ownerId, 'sizing_templates', templateId),
@@ -89,8 +114,12 @@ export async function saveMeasurementField(
     subInputOptions: string;
     subInputTargetOption: string;
     hasNoteInput: boolean;
-  }
+  },
+  options?: { isSubUser?: boolean }
 ): Promise<string | null> {
+  if (options?.isSubUser) {
+    throw new Error('Helpers cannot modify template fields.');
+  }
   return runGuarded(`save_field_${field.id || field.templateId}_${field.label}`, async () => {
     const id = field.id || newId();
     const payload: MeasurementField = {
@@ -117,7 +146,14 @@ export async function saveMeasurementField(
   });
 }
 
-export async function softDeleteMeasurementField(ownerId: string, fieldId: string): Promise<void> {
+export async function softDeleteMeasurementField(
+  ownerId: string,
+  fieldId: string,
+  options?: { isSubUser?: boolean }
+): Promise<void> {
+  if (options?.isSubUser) {
+    throw new Error('Helpers cannot delete template fields.');
+  }
   await runGuarded(`del_field_${fieldId}`, async () => {
     await setDoc(
       doc(db, 'users', ownerId, 'measurement_fields', fieldId),
@@ -154,8 +190,12 @@ export async function saveCustomerMeasurement(
       subInputTargetOption: string;
       hasNoteInput: boolean;
     }>;
-  }
+  },
+  options?: { isSubUser?: boolean }
 ): Promise<string | null> {
+  if (options?.isSubUser && params.id) {
+    throw new Error('Helpers cannot edit existing customer measurements.');
+  }
   return runGuarded(`save_meas_${params.id || params.customerId}`, async () => {
     const measurementId = params.id || newId();
     const now = Date.now();
@@ -212,8 +252,12 @@ export async function saveCustomerMeasurement(
 export async function softDeleteCustomerMeasurement(
   ownerId: string,
   measurementId: string,
-  relatedValueIds: string[]
+  relatedValueIds: string[],
+  options?: { isSubUser?: boolean }
 ): Promise<void> {
+  if (options?.isSubUser) {
+    throw new Error('Helpers cannot delete customer measurements.');
+  }
   await runGuarded(`del_meas_${measurementId}`, async () => {
     const now = Date.now();
     const batch = writeBatch(db);

@@ -217,6 +217,7 @@ export const CustomersPage: React.FC = () => {
   };
 
   const openEditCustomer = (c: Customer) => {
+    if (isSubUser) return;
     setCName(c.name);
     setCPhone(c.phone);
     setCAddress(c.address);
@@ -225,18 +226,28 @@ export const CustomersPage: React.FC = () => {
 
   const handleSaveCustomer = async () => {
     if (!cName.trim() || cBusy) return;
+    if (isSubUser && custModal.editing) {
+      showToast('Helpers cannot edit existing customer records.');
+      return;
+    }
     setCBusy(true);
     try {
-      const id = await saveCustomer(activeOwnerId, {
-        id: custModal.editing?.id,
-        name: cName,
-        phone: cPhone,
-        address: cAddress,
-      });
+      const id = await saveCustomer(
+        activeOwnerId,
+        {
+          id: custModal.editing?.id,
+          name: cName,
+          phone: cPhone,
+          address: cAddress,
+        },
+        { isSubUser }
+      );
       if (id) {
         showToast(custModal.editing ? 'Customer updated' : 'Customer added');
         setCustModal({ open: false, editing: null });
       }
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to save customer');
     } finally {
       setCBusy(false);
     }
@@ -251,6 +262,7 @@ export const CustomersPage: React.FC = () => {
   };
 
   const openEditMeasurement = (m: CustomerMeasurement) => {
+    if (isSubUser) return;
     const vals = measurementValues.filter((v) => !v.isDeleted && v.measurementId === m.id);
     const map: Record<string, { value: string; subValue: string; note: string; existingId?: string }> = {};
     let gNote = '';
@@ -331,17 +343,23 @@ export const CustomersPage: React.FC = () => {
         });
       }
 
-      await saveCustomerMeasurement(activeOwnerId, {
-        id: measModal.editing?.id,
-        customerId: selectedCustomer.id,
-        templateId: measModal.templateId,
-        templateName: tpl?.name || measModal.editing?.templateName || 'Custom',
-        title: mTitle || tpl?.name || 'Measurements',
-        date: measModal.editing?.date,
-        values: snapshotValues,
-      });
+      await saveCustomerMeasurement(
+        activeOwnerId,
+        {
+          id: measModal.editing?.id,
+          customerId: selectedCustomer.id,
+          templateId: measModal.templateId,
+          templateName: tpl?.name || measModal.editing?.templateName || 'Custom',
+          title: mTitle || tpl?.name || 'Measurements',
+          date: measModal.editing?.date,
+          values: snapshotValues,
+        },
+        { isSubUser }
+      );
       showToast(measModal.editing ? 'Measurements updated' : 'Measurements saved');
       setMeasModal({ open: false, editing: null, templateId: '' });
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to save measurements');
     } finally {
       setMBusy(false);
     }
@@ -399,6 +417,7 @@ export const CustomersPage: React.FC = () => {
     try {
       await addCustomerPayment({
         ownerId: activeOwnerId,
+        isSubUser,
         customerId: selectedCustomer.id,
         amount: amt,
         note: payNote,
@@ -626,7 +645,7 @@ export const CustomersPage: React.FC = () => {
   };
 
   // ==================== LEDGER SUB-VIEW ====================
-  if (selectedCustomer && showLedger) {
+  if (selectedCustomer && showLedger && !isSubUser) {
     const historyItems = [
       ...selectedOrders.map((o) => ({ kind: 'ORDER' as const, ts: o.orderDate, id: o.id, order: o })),
       ...selectedPayments.map((p) => ({ kind: 'PAYMENT' as const, ts: p.paymentDate, id: p.id, payment: p })),
@@ -1472,56 +1491,60 @@ export const CustomersPage: React.FC = () => {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => openEditCustomer(c)}
-            className="w-8 h-8 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
-            aria-label="Edit customer"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setDelCust(c)}
-            className="w-8 h-8 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
-            aria-label="Delete customer"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        {!isSubUser && (
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openEditCustomer(c)}
+              className="w-8 h-8 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
+              aria-label="Edit customer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDelCust(c)}
+              className="w-8 h-8 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+              aria-label="Delete customer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* FINANCIAL LEDGER BOOK Card */}
-      <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 space-y-2.5">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-primary)]">
-          Financial Ledger Book
+      {/* FINANCIAL LEDGER BOOK Card (Owner only — hidden for helpers matching Android) */}
+      {!isSubUser && (
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 space-y-2.5">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-primary)]">
+            Financial Ledger Book
+          </div>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div
+              className={`rounded-xl py-2 px-1 ${
+                ledgerDebt > 0
+                  ? 'bg-[var(--tsm-error-container)] text-[var(--tsm-error)]'
+                  : 'bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)]'
+              }`}
+            >
+              <div className="text-[9px] font-bold uppercase">Debt Due</div>
+              <div className="tsm-font-display text-base font-bold">{formatCompactAmount(Math.max(0, ledgerDebt))}</div>
+            </div>
+            <div className="rounded-xl py-2 px-1 bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)]">
+              <div className="text-[9px] font-bold uppercase">Paid</div>
+              <div className="tsm-font-display text-base font-bold">{formatCompactAmount(ledgerTotalPaid)}</div>
+            </div>
+            <div className="rounded-xl py-2 px-1 bg-[var(--tsm-surface-variant)] text-[var(--tsm-on-surface)]">
+              <div className="text-[9px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Billed</div>
+              <div className="tsm-font-display text-base font-bold">{formatCompactAmount(ledgerTotalBilled)}</div>
+            </div>
+          </div>
+          <CompactButton variant="gold" size="md" className="w-full" onClick={() => setShowLedger(true)}>
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Open Ledger Book</span>
+          </CompactButton>
         </div>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div
-            className={`rounded-xl py-2 px-1 ${
-              ledgerDebt > 0
-                ? 'bg-[var(--tsm-error-container)] text-[var(--tsm-error)]'
-                : 'bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)]'
-            }`}
-          >
-            <div className="text-[9px] font-bold uppercase">Debt Due</div>
-            <div className="tsm-font-display text-base font-bold">{formatCompactAmount(Math.max(0, ledgerDebt))}</div>
-          </div>
-          <div className="rounded-xl py-2 px-1 bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)]">
-            <div className="text-[9px] font-bold uppercase">Paid</div>
-            <div className="tsm-font-display text-base font-bold">{formatCompactAmount(ledgerTotalPaid)}</div>
-          </div>
-          <div className="rounded-xl py-2 px-1 bg-[var(--tsm-surface-variant)] text-[var(--tsm-on-surface)]">
-            <div className="text-[9px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Billed</div>
-            <div className="tsm-font-display text-base font-bold">{formatCompactAmount(ledgerTotalBilled)}</div>
-          </div>
-        </div>
-        <CompactButton variant="gold" size="md" className="w-full" onClick={() => setShowLedger(true)}>
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>Open Ledger Book</span>
-        </CompactButton>
-      </div>
+      )}
 
       {/* Saved Measurements */}
       <div className="flex items-center justify-between gap-2 pt-1">
@@ -1574,16 +1597,21 @@ export const CustomersPage: React.FC = () => {
                     <Receipt className="w-3 h-3" />
                     <span>Receipt</span>
                   </CompactButton>
-                  <CompactButton variant="outlined" size="xs" onClick={() => openEditMeasurement(m)}>
-                    Edit
-                  </CompactButton>
-                  <button
-                    type="button"
-                    onClick={() => setDelMeas(m)}
-                    className="w-6 h-6 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
+                  {!isSubUser && (
+                    <>
+                      <CompactButton variant="outlined" size="xs" onClick={() => openEditMeasurement(m)}>
+                        Edit
+                      </CompactButton>
+                      <button
+                        type="button"
+                        onClick={() => setDelMeas(m)}
+                        aria-label="Delete Measurement"
+                        className="w-6 h-6 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </>
+                  )}
                 </div>
               </div>
             );
@@ -1797,7 +1825,7 @@ export const CustomersPage: React.FC = () => {
       </ModalSheet>
 
       <ConfirmDialog
-        open={Boolean(delCust)}
+        open={Boolean(delCust) && !isSubUser}
         title="Delete Customer"
         message={`Remove "${delCust?.name}" from your client directory?`}
         confirmLabel="Delete"
@@ -1807,10 +1835,12 @@ export const CustomersPage: React.FC = () => {
           if (!delCust) return;
           setDelBusy(true);
           try {
-            await softDeleteCustomer(activeOwnerId, delCust.id);
+            await softDeleteCustomer(activeOwnerId, delCust.id, { isSubUser });
             showToast('Customer deleted');
             if (selectedId === delCust.id) setSelectedId(null);
             setDelCust(null);
+          } catch (e) {
+            showToast(e instanceof Error ? e.message : 'Failed to delete customer');
           } finally {
             setDelBusy(false);
           }
@@ -1818,7 +1848,7 @@ export const CustomersPage: React.FC = () => {
       />
 
       <ConfirmDialog
-        open={Boolean(delMeas)}
+        open={Boolean(delMeas) && !isSubUser}
         title="Delete Measurement Card"
         message={`Remove "${delMeas?.title}" from this customer's measurements?`}
         confirmLabel="Delete"
@@ -1829,9 +1859,11 @@ export const CustomersPage: React.FC = () => {
           setDelBusy(true);
           try {
             const relIds = measurementValues.filter((v) => v.measurementId === delMeas.id).map((v) => v.id);
-            await softDeleteCustomerMeasurement(activeOwnerId, delMeas.id, relIds);
+            await softDeleteCustomerMeasurement(activeOwnerId, delMeas.id, relIds, { isSubUser });
             showToast('Measurement deleted');
             setDelMeas(null);
+          } catch (e) {
+            showToast(e instanceof Error ? e.message : 'Failed to delete measurement');
           } finally {
             setDelBusy(false);
           }

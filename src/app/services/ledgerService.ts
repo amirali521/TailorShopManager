@@ -20,8 +20,12 @@ export async function saveInventoryItem(
     purchasePrice: number;
     sellingPrice: number;
     stockQuantity: number;
-  }
+  },
+  options?: { isSubUser?: boolean }
 ): Promise<string | null> {
+  if (options?.isSubUser) {
+    throw new Error('Helpers cannot modify inventory items.');
+  }
   return runGuarded(`save_inv_${item.id || 'new'}`, async () => {
     const id = item.id || newId();
     const payload: InventoryItem = {
@@ -41,7 +45,14 @@ export async function saveInventoryItem(
   });
 }
 
-export async function softDeleteInventoryItem(ownerId: string, itemId: string): Promise<void> {
+export async function softDeleteInventoryItem(
+  ownerId: string,
+  itemId: string,
+  options?: { isSubUser?: boolean }
+): Promise<void> {
+  if (options?.isSubUser) {
+    throw new Error('Helpers cannot delete inventory items.');
+  }
   await runGuarded(`del_inv_${itemId}`, async () => {
     await setDoc(
       doc(db, 'users', ownerId, 'inventory_items', itemId),
@@ -283,11 +294,13 @@ export async function deleteOrderRecord(params: {
 
 export async function addCustomerPayment(params: {
   ownerId: string;
+  isSubUser?: boolean;
   customerId: string;
   amount: number;
   note: string;
   existingLedgers: LedgerRecord[];
 }): Promise<void> {
+  if (params.isSubUser) throw new Error('Helpers cannot add customer payments.');
   const amt = Math.max(0, Number(params.amount) || 0);
   if (amt <= 0) throw new Error('Payment amount must be greater than zero.');
   await runGuarded(`add_pay_${params.customerId}`, async () => {

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Pencil, Plus, Ruler, Trash2 } from 'lucide-react';
+import { Eye, Pencil, Plus, Ruler, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   saveMeasurementField,
@@ -17,7 +17,12 @@ import {
 } from '../components/CompactUI';
 
 export const TemplatesPage: React.FC = () => {
-  const { activeOwnerId, templates, fields, showToast } = useApp();
+  const { activeOwnerId, isSubUser, templates, fields, showToast } = useApp();
+
+  const isDefaultTemplate = (tpl: SizingTemplate, idx?: number) => {
+    const resolvedIdx = idx ?? templates.findIndex((t) => t.id === tpl.id);
+    return resolvedIdx === 0 || tpl.id.startsWith('default_shalwar_kameez_template_');
+  };
 
   const [newTplOpen, setNewTplOpen] = useState(false);
   const [tplName, setTplName] = useState('');
@@ -78,27 +83,33 @@ export const TemplatesPage: React.FC = () => {
   };
 
   const handleSaveField = async () => {
-    if (!editingTpl || !fLabel.trim() || fBusy) return;
+    if (isSubUser || !editingTpl || !fLabel.trim() || fBusy) return;
     setFBusy(true);
     try {
       const existing = editingFields.find((f) => f.id === editingFieldId);
-      await saveMeasurementField(activeOwnerId, {
-        id: editingFieldId || undefined,
-        templateId: editingTpl.id,
-        label: fLabel,
-        type: fType,
-        options: fType === 'RADIO' ? fOptions : '',
-        displayOrder: existing ? existing.displayOrder : editingFields.length,
-        isDemand: fIsDemand,
-        hasSubInput: fHasSub,
-        subInputType: fSubType,
-        subInputLabel: fHasSub ? fSubLabel : '',
-        subInputOptions: fHasSub && fSubType === 'RADIO' ? fSubOptions : '',
-        subInputTargetOption: fHasSub ? fSubTarget : '',
-        hasNoteInput: fHasNote,
-      });
+      await saveMeasurementField(
+        activeOwnerId,
+        {
+          id: editingFieldId || undefined,
+          templateId: editingTpl.id,
+          label: fLabel,
+          type: fType,
+          options: fType === 'RADIO' ? fOptions : '',
+          displayOrder: existing ? existing.displayOrder : editingFields.length,
+          isDemand: fIsDemand,
+          hasSubInput: fHasSub,
+          subInputType: fSubType,
+          subInputLabel: fHasSub ? fSubLabel : '',
+          subInputOptions: fHasSub && fSubType === 'RADIO' ? fSubOptions : '',
+          subInputTargetOption: fHasSub ? fSubTarget : '',
+          hasNoteInput: fHasNote,
+        },
+        { isSubUser }
+      );
       showToast(editingFieldId ? 'Parameter updated' : 'Parameter added');
       resetFieldForm(fIsDemand);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to save parameter');
     } finally {
       setFBusy(false);
     }
@@ -117,18 +128,25 @@ export const TemplatesPage: React.FC = () => {
         <EmptyState
           icon={<Ruler className="w-5 h-5" />}
           title="No Sizing Templates"
-          subtitle="Tap '+ New Template' at the bottom right to define garment measurements and bespoke rules."
+          subtitle={
+            isSubUser
+              ? 'Your shop owner has not created any sizing templates yet.'
+              : "Tap '+ New Template' at the bottom right to define garment measurements and bespoke rules."
+          }
           action={
-            <CompactButton variant="gold" onClick={() => setNewTplOpen(true)}>
-              <Plus className="w-3.5 h-3.5" />
-              <span>New Template</span>
-            </CompactButton>
+            !isSubUser ? (
+              <CompactButton variant="gold" onClick={() => setNewTplOpen(true)}>
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Template</span>
+              </CompactButton>
+            ) : undefined
           }
         />
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {templates.map((tpl, idx) => {
             const count = fields.filter((f) => !f.isDeleted && f.templateId === tpl.id).length;
+            const isDefault = isDefaultTemplate(tpl, idx);
             return (
               <div
                 key={tpl.id}
@@ -141,7 +159,7 @@ export const TemplatesPage: React.FC = () => {
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs font-bold truncate" dir="auto">{tpl.name}</span>
-                      {idx === 0 && (
+                      {isDefault && (
                         <span className="px-1.5 py-0.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[9px] font-bold">
                           Default
                         </span>
@@ -160,17 +178,21 @@ export const TemplatesPage: React.FC = () => {
                       setEditTplName(tpl.name);
                       resetFieldForm(false);
                     }}
+                    aria-label={isSubUser ? 'View Template' : 'Edit Template'}
                     className="w-8 h-8 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
                   >
-                    <Pencil className="w-3.5 h-3.5" />
+                    {isSubUser ? <Eye className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setDelTpl(tpl)}
-                    className="w-8 h-8 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  {!isSubUser && !isDefault && (
+                    <button
+                      type="button"
+                      onClick={() => setDelTpl(tpl)}
+                      aria-label="Delete Template"
+                      className="w-8 h-8 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               </div>
             );
@@ -179,21 +201,23 @@ export const TemplatesPage: React.FC = () => {
       )}
 
       {/* Gold FAB "+ New Template" */}
-      <button
-        type="button"
-        onClick={() => {
-          setTplName('');
-          setNewTplOpen(true);
-        }}
-        className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 h-11 px-4 rounded-2xl tsm-grad-gold shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
-      >
-        <Plus className="w-4 h-4" />
-        <span>New Template</span>
-      </button>
+      {!isSubUser && (
+        <button
+          type="button"
+          onClick={() => {
+            setTplName('');
+            setNewTplOpen(true);
+          }}
+          className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 h-11 px-4 rounded-2xl tsm-grad-gold shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
+        >
+          <Plus className="w-4 h-4" />
+          <span>New Template</span>
+        </button>
+      )}
 
       {/* New Template Modal */}
       <ModalSheet
-        open={newTplOpen}
+        open={newTplOpen && !isSubUser}
         onClose={() => !tplBusy && setNewTplOpen(false)}
         title="Create Sizing Template"
         maxWidth="max-w-sm"
@@ -208,11 +232,13 @@ export const TemplatesPage: React.FC = () => {
               onClick={async () => {
                 setTplBusy(true);
                 try {
-                  const id = await saveSizingTemplate(activeOwnerId, { name: tplName });
+                  const id = await saveSizingTemplate(activeOwnerId, { name: tplName }, { isSubUser });
                   if (id) {
                     showToast('Template created');
                     setNewTplOpen(false);
                   }
+                } catch (e) {
+                  showToast(e instanceof Error ? e.message : 'Failed to create template');
                 } finally {
                   setTplBusy(false);
                 }
@@ -231,29 +257,40 @@ export const TemplatesPage: React.FC = () => {
         />
       </ModalSheet>
 
-      {/* Edit Template & Parameters Builder */}
+      {/* Edit / View Template & Parameters Builder */}
       <ModalSheet
         open={Boolean(editingTpl)}
         onClose={() => setEditingTpl(null)}
-        title="Default Sizing Template"
+        title={isSubUser ? 'View Sizing Template' : 'Sizing Template'}
         subtitle={editingTpl?.name}
         maxWidth="max-w-lg"
         footer={
           <CompactButton
             variant="gold"
             onClick={async () => {
-              if (editingTpl && editTplName.trim() && editTplName.trim() !== editingTpl.name) {
-                await saveSizingTemplate(activeOwnerId, { id: editingTpl.id, name: editTplName });
+              if (!isSubUser && editingTpl && editTplName.trim() && editTplName.trim() !== editingTpl.name) {
+                try {
+                  await saveSizingTemplate(activeOwnerId, { id: editingTpl.id, name: editTplName }, { isSubUser });
+                } catch (e) {
+                  showToast(e instanceof Error ? e.message : 'Failed to update template');
+                  return;
+                }
               }
               setEditingTpl(null);
             }}
           >
-            Finished Editing
+            {isSubUser ? 'Close' : 'Finished Editing'}
           </CompactButton>
         }
       >
         <div className="space-y-3">
-          <CompactInput label="Template Name" value={editTplName} onChange={(e) => setEditTplName(e.target.value)} />
+          {isSubUser ? (
+            <div className="rounded-xl bg-[var(--tsm-primary-container)]/50 border border-[var(--tsm-primary)]/20 px-3 py-2 text-[11px] font-semibold text-[var(--tsm-primary)]">
+              View only — Helpers cannot edit or delete sizing templates.
+            </div>
+          ) : (
+            <CompactInput label="Template Name" value={editTplName} onChange={(e) => setEditTplName(e.target.value)} />
+          )}
 
           {/* Existing parameters */}
           <div className="space-y-1.5 max-h-48 overflow-y-auto">
@@ -277,27 +314,34 @@ export const TemplatesPage: React.FC = () => {
                     </div>
                   )}
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => loadFieldIntoForm(f)}
-                    className="w-6 h-6 rounded-full bg-[var(--tsm-surface)] flex items-center justify-center cursor-pointer"
-                  >
-                    <Pencil className="w-3 h-3" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void softDeleteMeasurementField(activeOwnerId, f.id).then(() => showToast('Parameter removed'))}
-                    className="w-6 h-6 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </button>
-                </div>
+                {!isSubUser && (
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => loadFieldIntoForm(f)}
+                      className="w-6 h-6 rounded-full bg-[var(--tsm-surface)] flex items-center justify-center cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void softDeleteMeasurementField(activeOwnerId, f.id, { isSubUser })
+                          .then(() => showToast('Parameter removed'))
+                          .catch((e) => showToast(e instanceof Error ? e.message : 'Failed to remove parameter'))
+                      }
+                      className="w-6 h-6 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>
 
           {/* Add / Update Parameter Form */}
+          {!isSubUser && (
           <div className="rounded-xl border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] p-3 space-y-2.5">
             <div className="grid grid-cols-2 gap-1.5">
               <button
@@ -418,11 +462,12 @@ export const TemplatesPage: React.FC = () => {
               )}
             </div>
           </div>
+          )}
         </div>
       </ModalSheet>
 
       <ConfirmDialog
-        open={Boolean(delTpl)}
+        open={Boolean(delTpl) && !isSubUser}
         title="Delete Template"
         message={`Delete "${delTpl?.name}"? Previously saved measurement cards keep their snapshot values.`}
         confirmLabel="Delete"
@@ -430,11 +475,21 @@ export const TemplatesPage: React.FC = () => {
         onCancel={() => setDelTpl(null)}
         onConfirm={async () => {
           if (!delTpl) return;
+          if (isDefaultTemplate(delTpl)) {
+            showToast('Default template cannot be deleted.');
+            setDelTpl(null);
+            return;
+          }
           setDelBusy(true);
           try {
-            await softDeleteTemplate(activeOwnerId, delTpl.id);
+            await softDeleteTemplate(activeOwnerId, delTpl.id, {
+              isSubUser,
+              isDefault: isDefaultTemplate(delTpl),
+            });
             showToast('Template deleted');
             setDelTpl(null);
+          } catch (e) {
+            showToast(e instanceof Error ? e.message : 'Failed to delete template');
           } finally {
             setDelBusy(false);
           }
