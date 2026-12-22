@@ -225,22 +225,22 @@ export const ProfilePage: React.FC<{
   };
 
   return (
-    <div className="space-y-2 animate-tsm-in">
-      {/* Control Center Preferences Heading — minimal vertical gap above Connected card! */}
-      <div>
+    <div className="space-y-2 md:space-y-4 animate-tsm-in">
+      {/* Mobile-only Control Center Preferences Heading */}
+      <div className="md:hidden">
         <h2 className="tsm-font-display text-lg font-bold leading-tight">Control Center Preferences</h2>
         <p className="text-[11px] text-[var(--tsm-on-surface-variant)] leading-tight mt-0.5">
           Configure app locks, branding, staff helpers and backups
         </p>
       </div>
 
-      {/* Connected Account Banner (Tight spacing right below heading) */}
-      <div className="rounded-xl bg-[var(--tsm-primary-container)] border border-[var(--tsm-primary)]/30 px-3 py-2 flex items-center justify-between gap-2">
+      {/* Connected Account Banner */}
+      <div className="rounded-xl md:rounded-2xl bg-[var(--tsm-primary-container)] border border-[var(--tsm-primary)]/30 px-3 md:px-4 py-2 md:py-2.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-xs font-bold text-[var(--tsm-on-primary-container)] truncate">
+          <div className="text-xs md:text-sm font-bold text-[var(--tsm-on-primary-container)] truncate">
             Connected: {profile?.personalName || user?.displayName || user?.email || 'Account'}
           </div>
-          <div className="text-[10px] font-semibold text-[var(--tsm-primary)] truncate">
+          <div className="text-[10px] md:text-[11px] font-semibold text-[var(--tsm-primary)] truncate">
             Access: {isSubUser ? `Helper of ${helperLink?.ownerShopName || helperLink?.ownerName || 'Owner'}` : 'Shop Owner (Auto-Synced)'}
           </div>
         </div>
@@ -261,8 +261,8 @@ export const ProfilePage: React.FC<{
         </div>
       </div>
 
-      {/* Horizontal Sub-Tab Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      {/* Mobile-only Horizontal Sub-Tab Bar (Desktop/Tablet uses persistent sidebar) */}
+      <div className="md:hidden flex items-center gap-1.5 overflow-x-auto pb-1">
         {tabOptions.map((t) => {
           const active = activeControlTab === t.id;
           return (
@@ -285,27 +285,63 @@ export const ProfilePage: React.FC<{
 
       {/* Tab Content */}
       {activeControlTab === 'brand' && !isSubUser && (
-        <div className="space-y-3">
-          <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3.5 space-y-2.5">
-            <div className="text-xs font-bold text-[var(--tsm-primary)]">Personal Profile (Proprietor)</div>
-            <CompactInput label="Your Name" value={personalName} onChange={(e) => setPersonalName(e.target.value)} />
-            <div className="grid sm:grid-cols-2 gap-2">
-              <CompactInput label="Personal Phone" value={personalPhone} onChange={(e) => setPersonalPhone(e.target.value)} />
-              <CompactInput label="Personal Address" value={personalAddress} onChange={(e) => setPersonalAddress(e.target.value)} />
+        <div className="space-y-3 md:space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-4">
+            <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3.5 md:p-5 space-y-3">
+              <div>
+                <div className="text-xs md:text-sm font-bold text-[var(--tsm-primary)]">Personal Profile (Proprietor)</div>
+                <p className="hidden md:block text-[11px] text-[var(--tsm-on-surface-variant)] mt-0.5">
+                  Shown in chat directory and partner invitations.
+                </p>
+              </div>
+              <CompactInput label="Your Name" value={personalName} onChange={(e) => setPersonalName(e.target.value)} />
+              <div className="grid sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-2.5">
+                <CompactInput label="Personal Phone" value={personalPhone} onChange={(e) => setPersonalPhone(e.target.value)} />
+                <CompactInput label="Personal Address" value={personalAddress} onChange={(e) => setPersonalAddress(e.target.value)} />
+              </div>
             </div>
 
-            <div className="pt-2 border-t border-[var(--tsm-outline-variant)] text-xs font-bold text-[var(--tsm-primary)]">
-              Shop Information (Optional)
+            <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3.5 md:p-5 space-y-3">
+              <div>
+                <div className="text-xs md:text-sm font-bold text-[var(--tsm-primary)]">Shop Information (Optional)</div>
+                <p className="hidden md:block text-[11px] text-[var(--tsm-on-surface-variant)] mt-0.5">
+                  Printed on sizing tickets, statements, and B2B receipts.
+                </p>
+              </div>
+              <CompactInput label="Shop Name" value={shopName} onChange={(e) => setShopName(e.target.value)} placeholder="Optional tailoring shop name" />
+              <div className="grid sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 gap-2.5">
+                <CompactInput label="Shop Phone" value={shopPhone} onChange={(e) => setShopPhone(e.target.value)} />
+                <CompactInput label="Shop Address" value={shopAddress} onChange={(e) => setShopAddress(e.target.value)} />
+              </div>
             </div>
-            <CompactInput label="Shop Name" value={shopName} onChange={(e) => setShopName(e.target.value)} placeholder="Optional tailoring shop name" />
-            <div className="grid sm:grid-cols-2 gap-2">
-              <CompactInput label="Shop Phone" value={shopPhone} onChange={(e) => setShopPhone(e.target.value)} />
-              <CompactInput label="Shop Address" value={shopAddress} onChange={(e) => setShopAddress(e.target.value)} />
+          </div>
+
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            {/* B2B Material Ledger Toggle Card */}
+            <div className="flex-1 rounded-2xl bg-[var(--tsm-b2b-tint)] border border-[var(--tsm-b2b-border)] p-3.5 md:px-4 md:py-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs font-bold text-[var(--tsm-b2b-teal)]">B2B Material Ledger</div>
+                <div className="text-[11px] text-[var(--tsm-on-surface-variant)]">
+                  Enable wholesale supplier/buyer billing tab separate from customer ledgers.
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(profile?.b2bEnabled)}
+                onChange={(e) => {
+                  if (!user) return;
+                  void setB2bEnabled(user.uid, e.target.checked, isSubUser).then(() =>
+                    showToast(e.target.checked ? 'B2B Ledger enabled' : 'B2B Ledger hidden')
+                  );
+                }}
+                className="w-5 h-5 accent-[var(--tsm-b2b-teal)] cursor-pointer shrink-0"
+              />
             </div>
 
             <CompactButton
               variant="gold"
-              className="w-full mt-1"
+              size="md"
+              className="w-full md:w-auto md:min-w-[200px] md:h-11 md:px-6 shrink-0"
               disabled={savingBrand}
               onClick={async () => {
                 if (!user) return;
@@ -329,74 +365,62 @@ export const ProfilePage: React.FC<{
               {savingBrand ? 'Saving...' : 'Save Profile Settings'}
             </CompactButton>
           </div>
-
-          {/* B2B Material Ledger Toggle Card */}
-          <div className="rounded-2xl bg-[var(--tsm-b2b-tint)] border border-[var(--tsm-b2b-border)] p-3.5 flex items-center justify-between gap-3">
-            <div>
-              <div className="text-xs font-bold text-[var(--tsm-b2b-teal)]">B2B Material Ledger</div>
-              <div className="text-[11px] text-[var(--tsm-on-surface-variant)]">
-                Enable wholesale supplier/buyer billing tab separate from customer ledgers.
-              </div>
-            </div>
-            <input
-              type="checkbox"
-              checked={Boolean(profile?.b2bEnabled)}
-              onChange={(e) => {
-                if (!user) return;
-                void setB2bEnabled(user.uid, e.target.checked, isSubUser).then(() =>
-                  showToast(e.target.checked ? 'B2B Ledger enabled' : 'B2B Ledger hidden')
-                );
-              }}
-              className="w-5 h-5 accent-[var(--tsm-b2b-teal)] cursor-pointer shrink-0"
-            />
-          </div>
         </div>
       )}
 
       {activeControlTab === 'pin' && (
-        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="text-xs font-bold">App PIN Lock & Security</div>
-              <div className="text-[11px] text-[var(--tsm-on-surface-variant)]">
-                Protect this browser session with a 4–6 digit PIN.
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+          <div className="md:col-span-7 rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4 md:p-5 space-y-3.5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs md:text-sm font-bold">App PIN Lock &amp; Security</div>
+                <div className="text-[11px] text-[var(--tsm-on-surface-variant)]">
+                  Protect this browser session with a 4–6 digit PIN.
+                </div>
               </div>
+              <input
+                type="checkbox"
+                checked={pinEnabled}
+                onChange={(e) => {
+                  if (e.target.checked && newPin.trim().length < 4) {
+                    showToast('Enter a 4–6 digit PIN first');
+                    return;
+                  }
+                  configurePin(e.target.checked, newPin.trim());
+                  showToast(e.target.checked ? 'PIN lock enabled' : 'PIN lock disabled');
+                }}
+                className="w-5 h-5 accent-[var(--tsm-primary)] cursor-pointer shrink-0"
+              />
             </div>
-            <input
-              type="checkbox"
-              checked={pinEnabled}
-              onChange={(e) => {
-                if (e.target.checked && newPin.trim().length < 4) {
-                  showToast('Enter a 4–6 digit PIN first');
-                  return;
-                }
-                configurePin(e.target.checked, newPin.trim());
-                showToast(e.target.checked ? 'PIN lock enabled' : 'PIN lock disabled');
-              }}
-              className="w-5 h-5 accent-[var(--tsm-primary)] cursor-pointer"
+            <CompactInput
+              label="PIN Code (4–6 digits)"
+              type="password"
+              inputMode="numeric"
+              maxLength={6}
+              value={newPin}
+              onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
+              placeholder="1234"
             />
+            <CompactButton
+              variant="gold"
+              size="md"
+              disabled={pinBusy || newPin.length < 4}
+              onClick={() => {
+                setPinBusy(true);
+                configurePin(true, newPin);
+                showToast('PIN saved and enabled');
+                setPinBusy(false);
+              }}
+            >
+              Save PIN
+            </CompactButton>
           </div>
-          <CompactInput
-            label="PIN Code (4–6 digits)"
-            type="password"
-            inputMode="numeric"
-            maxLength={6}
-            value={newPin}
-            onChange={(e) => setNewPin(e.target.value.replace(/\D/g, ''))}
-            placeholder="1234"
-          />
-          <CompactButton
-            variant="gold"
-            disabled={pinBusy || newPin.length < 4}
-            onClick={() => {
-              setPinBusy(true);
-              configurePin(true, newPin);
-              showToast('PIN saved and enabled');
-              setPinBusy(false);
-            }}
-          >
-            Save PIN
-          </CompactButton>
+          <div className="hidden md:block md:col-span-5 rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-5 space-y-2">
+            <div className="text-xs font-bold text-[var(--tsm-primary)]">Device Lock Notes</div>
+            <p className="text-xs text-[var(--tsm-on-surface-variant)] leading-relaxed">
+              The PIN locker stays local to this browser or tablet so shared counter devices stay protected without affecting cloud sync or helper accounts.
+            </p>
+          </div>
         </div>
       )}
 
@@ -406,66 +430,74 @@ export const ProfilePage: React.FC<{
       {activeControlTab === 'chat' && !isSubUser && <ChatsPage />}
 
       {activeControlTab === 'backup' && (
-        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4 space-y-3">
-          <div>
-            <div className="text-xs font-bold">Unified JSON Portability</div>
-            <div className="text-[11px] text-[var(--tsm-on-surface-variant)]">
-              Export or restore your customers, measurements, templates, inventory, ledgers, and staff records.
+        <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-4 items-start">
+          <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4 md:p-5 space-y-3">
+            <div>
+              <div className="text-xs md:text-sm font-bold">Unified JSON Portability</div>
+              <div className="text-[11px] text-[var(--tsm-on-surface-variant)] mt-1 leading-relaxed">
+                Export or restore your customers, measurements, templates, inventory, ledgers, and staff records.
+              </div>
+            </div>
+
+            <div className="flex flex-wrap md:flex-col gap-2">
+              <CompactButton variant="gold" size="md" className="md:w-full" onClick={handleExportFile}>
+                <Download className="w-3.5 h-3.5" />
+                <span>Export File</span>
+              </CompactButton>
+              <label className="inline-flex items-center justify-center gap-1.5 h-8 md:h-9 md:w-full px-3 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--tsm-surface-variant)] transition">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Import File</span>
+                <input
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      const txt = String(reader.result || '');
+                      setJsonText(txt);
+                      void handleImportJson(txt);
+                    };
+                    reader.readAsText(file);
+                  }}
+                />
+              </label>
+              <CompactButton variant="outlined" size="md" className="md:w-full" onClick={() => setJsonText(buildBackupJson())}>
+                Load Current
+              </CompactButton>
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <CompactButton variant="gold" onClick={handleExportFile}>
-              <Download className="w-3.5 h-3.5" />
-              <span>Export File</span>
-            </CompactButton>
-            <label className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs font-semibold cursor-pointer hover:bg-[var(--tsm-surface-variant)]">
-              <Upload className="w-3.5 h-3.5" />
-              <span>Import File</span>
-              <input
-                type="file"
-                accept="application/json"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const txt = String(reader.result || '');
-                    setJsonText(txt);
-                    void handleImportJson(txt);
-                  };
-                  reader.readAsText(file);
-                }}
-              />
-            </label>
-            <CompactButton variant="outlined" onClick={() => setJsonText(buildBackupJson())}>
-              Load Current
-            </CompactButton>
+          <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4 md:p-5 space-y-3">
+            <CompactTextarea
+              label="Backup JSON Payload"
+              rows={9}
+              value={jsonText}
+              onChange={(e) => setJsonText(e.target.value)}
+              placeholder="Paste exported JSON backup code here..."
+              className="font-mono text-[11px]"
+            />
+
+            <div className="flex md:justify-end">
+              <CompactButton
+                variant="emerald"
+                size="md"
+                disabled={!jsonText.trim() || importBusy}
+                onClick={() => void handleImportJson(jsonText)}
+              >
+                {importBusy ? 'Saving...' : 'Import Code'}
+              </CompactButton>
+            </div>
           </div>
-
-          <CompactTextarea
-            rows={7}
-            value={jsonText}
-            onChange={(e) => setJsonText(e.target.value)}
-            placeholder="Paste exported JSON backup code here..."
-            className="font-mono text-[10px]"
-          />
-
-          <CompactButton
-            variant="emerald"
-            disabled={!jsonText.trim() || importBusy}
-            onClick={() => void handleImportJson(jsonText)}
-          >
-            {importBusy ? 'Saving...' : 'Import Code'}
-          </CompactButton>
         </div>
       )}
 
       {activeControlTab === 'cloud' && (
-        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-5 text-center space-y-2">
-          <Cloud className="w-8 h-8 text-[var(--tsm-primary)] mx-auto" />
-          <div className="text-sm font-bold">Cloud Backup & Live Sync</div>
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-6 md:p-10 text-center space-y-2 max-w-xl">
+          <Cloud className="w-9 h-9 text-[var(--tsm-primary)] mx-auto" />
+          <div className="text-sm font-bold">Cloud Backup &amp; Live Sync</div>
           <p className="text-xs text-[var(--tsm-on-surface-variant)]">
             Your workspace is automatically synced with your Google account.
           </p>

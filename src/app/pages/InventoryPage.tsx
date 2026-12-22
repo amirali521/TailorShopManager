@@ -104,9 +104,25 @@ export const InventoryPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3 animate-tsm-in">
-      {/* Emerald Stock Statistics Summary Card (Sole place B2B Stock P&L appears!) */}
-      <div className="rounded-2xl tsm-grad-emerald p-4 shadow-md text-white space-y-3">
+    <div className="space-y-3 md:space-y-5 animate-tsm-in">
+      {/* Desktop / Tablet Page Header */}
+      <div className="hidden md:flex items-center justify-between gap-3">
+        <div>
+          <h2 className="tsm-font-display text-2xl font-bold leading-tight">Inventory &amp; Supplies</h2>
+          <p className="text-xs text-[var(--tsm-on-surface-variant)] mt-0.5">
+            Track fabrics, materials, stock counts, and live profit metrics ({inventory.length} {inventory.length === 1 ? 'item' : 'items'}).
+          </p>
+        </div>
+        {!isSubUser && (
+          <CompactButton variant="emerald" size="md" onClick={openAdd}>
+            <Plus className="w-4 h-4" />
+            <span>Add Material</span>
+          </CompactButton>
+        )}
+      </div>
+
+      {/* Mobile-only Emerald Stock Statistics Summary Card */}
+      <div className="md:hidden rounded-2xl tsm-grad-emerald p-4 shadow-md text-white space-y-3">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-wider opacity-85">
             Stock Statistics Summary
@@ -131,6 +147,55 @@ export const InventoryPage: React.FC = () => {
         </div>
       </div>
 
+      {/* Tablet / Desktop 4-Column KPI Summary Strip (Sole place B2B Stock P&L appears!) */}
+      <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <div className="rounded-2xl tsm-grad-emerald p-4 text-white shadow-sm flex flex-col justify-between">
+          <div className="text-[10px] font-bold uppercase tracking-wider opacity-85">
+            Potential Profit
+          </div>
+          <div className="tsm-font-display text-2xl font-bold mt-2 tabular-nums leading-tight">
+            {formatCompactAmount(stockStats.potentialProfit)}
+          </div>
+          <div className="text-[11px] opacity-85 mt-1">
+            Estimated margin across current stock
+          </div>
+        </div>
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4 flex flex-col justify-between">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-on-surface-variant)]">
+            Total Stock Cost
+          </div>
+          <div className="tsm-font-display text-2xl font-bold mt-2 tabular-nums leading-tight">
+            {formatCompactAmount(stockStats.totalCost)}
+          </div>
+          <div className="text-[11px] text-[var(--tsm-on-surface-variant)] mt-1 tabular-nums">
+            {inventory.reduce((s, i) => s + i.stockQuantity, 0)} total units on hand
+          </div>
+        </div>
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4 flex flex-col justify-between">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-tertiary)]">
+            Total Projected Income
+          </div>
+          <div className="tsm-font-display text-2xl font-bold mt-2 tabular-nums text-[var(--tsm-tertiary)] leading-tight">
+            {formatCompactAmount(stockStats.totalIncome)}
+          </div>
+          <div className="text-[11px] text-[var(--tsm-on-surface-variant)] mt-1">
+            At current selling rates
+          </div>
+        </div>
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-b2b-border)] p-4 flex flex-col justify-between">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-b2b-teal)]">
+            B2B Stock Profit
+          </div>
+          <div className={`tsm-font-display text-2xl font-bold mt-2 tabular-nums leading-tight ${b2bStockPnl.profit >= 0 ? 'text-[var(--tsm-b2b-teal)]' : 'text-[var(--tsm-error)]'}`}>
+            {b2bStockPnl.profit >= 0 ? '+' : ''}
+            {formatCompactAmount(b2bStockPnl.profit)}
+          </div>
+          <div className="text-[11px] text-[var(--tsm-on-surface-variant)] mt-1 tabular-nums truncate">
+            Rev: {formatCompactAmount(b2bStockPnl.revenue)} • Cost: {formatCompactAmount(b2bStockPnl.cost)} • Qty: {Number.isInteger(b2bStockPnl.qty) ? b2bStockPnl.qty : b2bStockPnl.qty.toFixed(1)}
+          </div>
+        </div>
+      </div>
+
       {/* Item Cards */}
       {inventory.length === 0 && b2bStockPnl.qty === 0 ? (
         <EmptyState
@@ -147,34 +212,52 @@ export const InventoryPage: React.FC = () => {
           }
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 md:gap-4">
           {inventory.map((item) => {
             const unitProfit = item.sellingPrice - item.purchasePrice;
+            const totalItemValue = item.sellingPrice * item.stockQuantity;
             return (
               <div
                 key={item.id}
-                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 flex flex-col gap-2"
+                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] hover:border-[var(--tsm-tertiary)]/45 transition p-3 md:p-4 flex flex-col gap-2.5"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="text-xs font-bold truncate" dir="auto">{item.name}</div>
-                    <div className="text-[10px] text-[var(--tsm-on-surface-variant)]">
+                    <div className="text-xs md:text-sm font-bold truncate" dir="auto">{item.name}</div>
+                    <div className="text-[10px] md:text-[11px] text-[var(--tsm-on-surface-variant)]">
                       Unit: {item.unitType}
                     </div>
                   </div>
-                  <span className="h-6 px-2 rounded-full bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)] text-[10px] font-bold inline-flex items-center shrink-0">
+                  <span className="h-6 px-2.5 rounded-full bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)] text-[10px] font-bold inline-flex items-center shrink-0 tabular-nums">
                     Stock: {item.stockQuantity}
                   </span>
                 </div>
 
-                <div className="text-[11px] text-[var(--tsm-on-surface-variant)]">
+                {/* Mobile inline stats */}
+                <div className="md:hidden text-[11px] text-[var(--tsm-on-surface-variant)]">
                   Cost: <strong className="text-[var(--tsm-on-surface)]">{formatCompactAmount(item.purchasePrice)}</strong> • Sell:{' '}
                   <strong className="text-[var(--tsm-on-surface)]">{formatCompactAmount(item.sellingPrice)}</strong>
                 </div>
 
+                {/* Tablet/Desktop structured pricing row */}
+                <div className="hidden md:grid grid-cols-3 gap-2 rounded-xl bg-[var(--tsm-bg)] border border-[var(--tsm-outline-variant)]/70 p-2.5">
+                  <div>
+                    <div className="text-[9px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Cost</div>
+                    <div className="text-xs font-bold tabular-nums mt-0.5">{formatCompactAmount(item.purchasePrice)}</div>
+                  </div>
+                  <div>
+                    <div className="text-[9px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Sell</div>
+                    <div className="text-xs font-bold tabular-nums mt-0.5">{formatCompactAmount(item.sellingPrice)}</div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[9px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Stock Val</div>
+                    <div className="text-xs font-bold tabular-nums mt-0.5">{formatCompactAmount(totalItemValue)}</div>
+                  </div>
+                </div>
+
                 <div className="flex items-center justify-between pt-2 border-t border-[var(--tsm-outline-variant)]">
                   <span
-                    className={`text-[11px] font-bold ${
+                    className={`text-[11px] font-bold tabular-nums ${
                       unitProfit >= 0 ? 'text-[var(--tsm-tertiary)]' : 'text-[var(--tsm-error)]'
                     }`}
                   >
@@ -182,18 +265,20 @@ export const InventoryPage: React.FC = () => {
                     {formatCompactAmount(unitProfit)}
                   </span>
                   {!isSubUser && (
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => openEdit(item)}
-                        className="w-7 h-7 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
+                        aria-label="Edit item"
+                        className="w-7 h-7 rounded-lg bg-[var(--tsm-surface-variant)] hover:bg-[var(--tsm-primary-container)] flex items-center justify-center cursor-pointer transition"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setDelItem(item)}
-                        className="w-7 h-7 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                        aria-label="Delete item"
+                        className="w-7 h-7 rounded-lg bg-[var(--tsm-error-container)] text-[var(--tsm-error)] hover:brightness-95 flex items-center justify-center cursor-pointer transition"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -206,12 +291,12 @@ export const InventoryPage: React.FC = () => {
         </div>
       )}
 
-      {/* Emerald FAB "+ Material" */}
+      {/* Mobile-only Emerald FAB "+ Material" */}
       {!isSubUser && (
         <button
           type="button"
           onClick={openAdd}
-          className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 h-11 px-4 rounded-2xl tsm-grad-emerald shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
+          className="md:hidden fixed bottom-20 right-4 z-30 h-11 px-4 rounded-2xl tsm-grad-emerald shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
         >
           <Plus className="w-4 h-4" />
           <span>Material</span>

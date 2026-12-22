@@ -276,25 +276,25 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
         )}
 
         {/* 3-Col Summary Strip */}
-        <div className="grid grid-cols-3 gap-1.5 text-center">
-          <div className="rounded-xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] py-2 px-1">
-            <div className="text-[9px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Earned</div>
-            <div className="tsm-font-display text-sm font-bold">{formatCompactAmount(totalEarned)}</div>
+        <div className="grid grid-cols-3 gap-1.5 md:gap-3.5 text-center md:text-left">
+          <div className="rounded-xl md:rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] py-2 px-1 md:p-4">
+            <div className="text-[9px] md:text-[10px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Earned</div>
+            <div className="tsm-font-display text-sm md:text-2xl font-bold tabular-nums md:mt-1">{formatCompactAmount(totalEarned)}</div>
           </div>
-          <div className="rounded-xl bg-[var(--tsm-tertiary-container)]/70 border border-[var(--tsm-tertiary)]/25 py-2 px-1">
-            <div className="text-[9px] font-bold uppercase text-[var(--tsm-tertiary)]">Paid & Adv</div>
-            <div className="tsm-font-display text-sm font-bold text-[var(--tsm-tertiary)]">
+          <div className="rounded-xl md:rounded-2xl bg-[var(--tsm-tertiary-container)]/70 border border-[var(--tsm-tertiary)]/25 py-2 px-1 md:p-4">
+            <div className="text-[9px] md:text-[10px] font-bold uppercase text-[var(--tsm-tertiary)]">Paid &amp; Adv</div>
+            <div className="tsm-font-display text-sm md:text-2xl font-bold text-[var(--tsm-tertiary)] tabular-nums md:mt-1">
               {formatCompactAmount(totalPaid + totalAdvance)}
             </div>
           </div>
           <div
-            className={`rounded-xl border py-2 px-1 ${
+            className={`rounded-xl md:rounded-2xl border py-2 px-1 md:p-4 ${
               netBalance >= 0
                 ? 'bg-[var(--tsm-primary-container)]/70 border-[var(--tsm-primary)]/30 text-[var(--tsm-primary)]'
                 : 'bg-[var(--tsm-error-container)] border-[var(--tsm-error)]/30 text-[var(--tsm-error)]'
             }`}
           >
-            <div className="text-[9px] font-bold uppercase">
+            <div className="text-[9px] md:text-[10px] font-bold uppercase">
               {helperMode
                 ? netBalance >= 0
                   ? 'Wage Cash Balance'
@@ -303,93 +303,96 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
                 ? 'Wage Due'
                 : 'Balance'}
             </div>
-            <div className="tsm-font-display text-sm font-bold">
+            <div className="tsm-font-display text-sm md:text-2xl font-bold tabular-nums md:mt-1">
               {formatCompactAmount(Math.abs(netBalance))}
             </div>
           </div>
         </div>
 
-        {/* Owner Permission Switch */}
-        {!helperMode && !isSubUser && (
-          <div className="grid grid-cols-3 gap-1 bg-[var(--tsm-surface-variant)] p-1 rounded-xl">
-            {(['NONE', 'ADD_ONLY', 'ADD_AND_EDIT'] as AccessPermission[]).map((perm) => (
-              <button
-                key={perm}
-                type="button"
-                onClick={() =>
-                  void updateEmployeePermission(activeOwnerId, activeEmp.id, perm).then(() =>
-                    showToast(`Permission set to ${permissionLabel(perm)}`)
-                  )
-                }
-                className={`h-7 rounded-lg text-[10px] font-bold transition cursor-pointer ${
-                  activeEmp.wagePermission === perm
-                    ? 'bg-[var(--tsm-surface)] text-[var(--tsm-primary)] shadow-sm'
-                    : 'text-[var(--tsm-on-surface-variant)]'
-                }`}
-              >
-                {permissionLabel(perm)}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2">
-          {canAddWork && (
-            <CompactButton variant="gold" className="flex-1" onClick={() => openLogWork(activeEmp)}>
-              <Plus className="w-3.5 h-3.5" />
-              <span>Log Work</span>
-            </CompactButton>
-          )}
+        {/* Owner Permission Switch & Action Row */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
           {!helperMode && !isSubUser && (
-            <>
-              <CompactButton
-                variant="emerald"
-                className="flex-1"
-                onClick={() => {
-                  setPType('PAYMENT');
-                  setPAmount('');
-                  setPNotes('');
-                  setPayModal({ open: true, editing: null });
-                }}
-              >
-                <Wallet className="w-3.5 h-3.5" />
-                <span>Pay / Advance</span>
-              </CompactButton>
-              <CompactButton
-                variant="outlined"
-                size="sm"
-                disabled={cycleBusy}
-                onClick={async () => {
-                  setCycleBusy(true);
-                  try {
-                    if (activeEmp.isCycleOpen) {
-                      await closeEmployeePeriod({
-                        ownerId: activeOwnerId,
-                        isSubUser,
-                        employeeId: activeEmp.id,
-                        workRecords: wks,
-                        paymentRecords: pays,
-                      });
-                      showToast('Cycle closed');
-                    } else {
-                      await openEmployeePeriod(activeOwnerId, isSubUser, activeEmp.id);
-                      showToast('Cycle reopened');
-                    }
-                  } finally {
-                    setCycleBusy(false);
+            <div className="grid grid-cols-3 gap-1 bg-[var(--tsm-surface-variant)] p-1 rounded-xl md:min-w-[300px]">
+              {(['NONE', 'ADD_ONLY', 'ADD_AND_EDIT'] as AccessPermission[]).map((perm) => (
+                <button
+                  key={perm}
+                  type="button"
+                  onClick={() =>
+                    void updateEmployeePermission(activeOwnerId, activeEmp.id, perm).then(() =>
+                      showToast(`Permission set to ${permissionLabel(perm)}`)
+                    )
                   }
-                }}
-              >
-                {activeEmp.isCycleOpen ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-                <span>{activeEmp.isCycleOpen ? 'Close' : 'Reopen'}</span>
-              </CompactButton>
-            </>
+                  className={`h-7 rounded-lg text-[10px] font-bold transition cursor-pointer px-2 whitespace-nowrap ${
+                    activeEmp.wagePermission === perm
+                      ? 'bg-[var(--tsm-surface)] text-[var(--tsm-primary)] shadow-sm'
+                      : 'text-[var(--tsm-on-surface-variant)]'
+                  }`}
+                >
+                  {permissionLabel(perm)}
+                </button>
+              ))}
+            </div>
           )}
+
+          {/* Action Buttons */}
+          <div className="flex items-center gap-2 md:justify-end flex-1">
+            {canAddWork && (
+              <CompactButton variant="gold" size="md" className="flex-1 md:flex-none" onClick={() => openLogWork(activeEmp)}>
+                <Plus className="w-3.5 h-3.5" />
+                <span>Log Work</span>
+              </CompactButton>
+            )}
+            {!helperMode && !isSubUser && (
+              <>
+                <CompactButton
+                  variant="emerald"
+                  size="md"
+                  className="flex-1 md:flex-none"
+                  onClick={() => {
+                    setPType('PAYMENT');
+                    setPAmount('');
+                    setPNotes('');
+                    setPayModal({ open: true, editing: null });
+                  }}
+                >
+                  <Wallet className="w-3.5 h-3.5" />
+                  <span>Pay / Advance</span>
+                </CompactButton>
+                <CompactButton
+                  variant="outlined"
+                  size="md"
+                  disabled={cycleBusy}
+                  onClick={async () => {
+                    setCycleBusy(true);
+                    try {
+                      if (activeEmp.isCycleOpen) {
+                        await closeEmployeePeriod({
+                          ownerId: activeOwnerId,
+                          isSubUser,
+                          employeeId: activeEmp.id,
+                          workRecords: wks,
+                          paymentRecords: pays,
+                        });
+                        showToast('Cycle closed');
+                      } else {
+                        await openEmployeePeriod(activeOwnerId, isSubUser, activeEmp.id);
+                        showToast('Cycle reopened');
+                      }
+                    } finally {
+                      setCycleBusy(false);
+                    }
+                  }}
+                >
+                  {activeEmp.isCycleOpen ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                  <span>{activeEmp.isCycleOpen ? 'Close' : 'Reopen'}</span>
+                </CompactButton>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Period & Entry Type Pills */}
-        <div className="space-y-1.5">
+        <div className="space-y-1.5 md:flex md:items-center md:justify-between md:space-y-0 md:gap-2">
           <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
             {([
               ['ALL', 'All'],
@@ -401,22 +404,6 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
               <FilterPill24 key={k} active={period === k} label={lbl} onClick={() => setPeriod(k)} />
             ))}
           </div>
-          {period === 'RANGE' && (
-            <div className="grid grid-cols-2 gap-1.5">
-              <input
-                type="date"
-                value={rangeStart}
-                onChange={(e) => setRangeStart(e.target.value)}
-                className="h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
-              />
-              <input
-                type="date"
-                value={rangeEnd}
-                onChange={(e) => setRangeEnd(e.target.value)}
-                className="h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
-              />
-            </div>
-          )}
           <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
             {([
               ['ALL', 'All'],
@@ -428,6 +415,22 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
             ))}
           </div>
         </div>
+        {period === 'RANGE' && (
+          <div className="grid grid-cols-2 md:max-w-sm gap-1.5">
+            <input
+              type="date"
+              value={rangeStart}
+              onChange={(e) => setRangeStart(e.target.value)}
+              className="h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
+            />
+            <input
+              type="date"
+              value={rangeEnd}
+              onChange={(e) => setRangeEnd(e.target.value)}
+              className="h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
+            />
+          </div>
+        )}
 
         {filteredRows.length === 0 ? (
           <EmptyState
@@ -436,7 +439,7 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
             subtitle="Log completed pieces or record payments to build this staff ledger."
           />
         ) : (
-          <div className="space-y-1.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 md:gap-2.5">
             {filteredRows.map((row) => (
               <div
                 key={`${row.kind}_${row.id}`}
@@ -671,15 +674,19 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
   }
 
   // ==================== STAFF STATION LIST (Owner) ====================
+  const allEarned = employeeWork.filter((w) => !w.isDeleted).reduce((s, w) => s + w.totalAmount, 0);
+  const allPaid = employeePayments.filter((p) => !p.isDeleted).reduce((s, p) => s + p.amount, 0);
+  const allDue = allEarned - allPaid;
+
   return (
-    <div className="space-y-3 animate-tsm-in">
-      <div className="rounded-xl bg-[var(--tsm-primary-container)]/50 border border-[var(--tsm-primary)]/30 px-3 py-2 flex items-center justify-between gap-2">
-        <div className="text-[11px] font-semibold text-[var(--tsm-on-surface)]">
+    <div className="space-y-3 md:space-y-4 animate-tsm-in">
+      <div className="rounded-xl md:rounded-2xl bg-[var(--tsm-primary-container)]/50 border border-[var(--tsm-primary)]/30 px-3 md:px-4 py-2 md:py-3 flex items-center justify-between gap-2">
+        <div className="text-[11px] md:text-xs font-semibold text-[var(--tsm-on-surface)]">
           Add Helpers from Chat (Trusted Contacts)
         </div>
         <CompactButton
           variant="gold"
-          size="xs"
+          size="sm"
           onClick={() => {
             setEName('');
             setEContact('');
@@ -689,9 +696,29 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
             setEmpModal({ open: true, editing: null });
           }}
         >
-          <Plus className="w-3 h-3" />
+          <Plus className="w-3.5 h-3.5" />
           <span>Add Staff</span>
         </CompactButton>
+      </div>
+
+      {/* Tablet / Desktop Summary KPI Strip */}
+      <div className="hidden md:grid grid-cols-4 gap-3.5">
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4">
+          <div className="text-[10px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Staff Members</div>
+          <div className="tsm-font-display text-2xl font-bold mt-1 tabular-nums">{employees.length}</div>
+        </div>
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4">
+          <div className="text-[10px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Total Earned</div>
+          <div className="tsm-font-display text-2xl font-bold mt-1 tabular-nums">{formatCompactAmount(allEarned)}</div>
+        </div>
+        <div className="rounded-2xl bg-[var(--tsm-tertiary-container)]/60 border border-[var(--tsm-tertiary)]/25 p-4">
+          <div className="text-[10px] font-bold uppercase text-[var(--tsm-tertiary)]">Paid &amp; Advances</div>
+          <div className="tsm-font-display text-2xl font-bold mt-1 tabular-nums text-[var(--tsm-tertiary)]">{formatCompactAmount(allPaid)}</div>
+        </div>
+        <div className={`rounded-2xl border p-4 ${allDue >= 0 ? 'bg-[var(--tsm-primary-container)]/60 border-[var(--tsm-primary)]/30 text-[var(--tsm-primary)]' : 'bg-[var(--tsm-error-container)] border-[var(--tsm-error)]/30 text-[var(--tsm-error)]'}`}>
+          <div className="text-[10px] font-bold uppercase">{allDue >= 0 ? 'Net Wage Due' : 'Net Advance'}</div>
+          <div className="tsm-font-display text-2xl font-bold mt-1 tabular-nums">{formatCompactAmount(Math.abs(allDue))}</div>
+        </div>
       </div>
 
       {employees.length === 0 ? (
@@ -701,34 +728,34 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
           subtitle="Add tailors or helpers to track piecework wages, advances, and closed cycles."
         />
       ) : (
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-3">
           {employees.map((emp) => {
             const { netBalance } = getEmpTotals(emp.id);
             return (
               <div
                 key={emp.id}
                 onClick={() => setSelectedEmpId(emp.id)}
-                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 flex items-center justify-between gap-2 cursor-pointer hover:border-[var(--tsm-primary)]/50 transition"
+                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 md:p-4 flex items-center justify-between gap-2 cursor-pointer hover:border-[var(--tsm-primary)]/50 transition"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 md:w-10 md:h-10 rounded-xl bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] flex items-center justify-center shrink-0">
                     <Shield className="w-4 h-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold truncate">{emp.name}</span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-[var(--tsm-surface-variant)] text-[9px] font-bold">
+                      <span className="text-xs md:text-sm font-bold truncate">{emp.name}</span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-[var(--tsm-surface-variant)] text-[9px] font-bold shrink-0">
                         {emp.role}
                       </span>
                     </div>
-                    <div className="text-[10px] text-[var(--tsm-on-surface-variant)] truncate">
+                    <div className="text-[10px] md:text-[11px] text-[var(--tsm-on-surface-variant)] truncate">
                       {emp.phoneOrEmail || 'No email'} • {permissionLabel(emp.wagePermission)}
                     </div>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
                   <span
-                    className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
                       netBalance === 0
                         ? 'bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)]'
                         : netBalance > 0
@@ -739,7 +766,7 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
                     {netBalance === 0 ? 'Settled' : formatCompactAmount(netBalance)}
                   </span>
                   <div className="text-[9px] text-[var(--tsm-on-surface-variant)] mt-0.5">
-                    Tap card for wages ›
+                    Open wages ›
                   </div>
                 </div>
               </div>

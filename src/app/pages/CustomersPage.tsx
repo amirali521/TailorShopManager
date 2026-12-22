@@ -676,25 +676,39 @@ export const CustomersPage: React.FC = () => {
           </span>
         </div>
 
-        {/* 2-col Totals */}
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3">
+        {/* 2-col mobile / 3-col md+ Totals */}
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-3.5">
+          <div className="rounded-xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 md:p-4">
             <div className="text-[10px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Total Bills</div>
-            <div className="tsm-font-display text-xl font-bold mt-0.5">
+            <div className="tsm-font-display text-xl md:text-2xl font-bold mt-0.5 tabular-nums">
               {formatCompactAmount(ledgerTotalBilled)}
             </div>
           </div>
-          <div className="rounded-xl bg-[var(--tsm-tertiary-container)]/70 border border-[var(--tsm-tertiary)]/30 p-3">
+          <div className="rounded-xl bg-[var(--tsm-tertiary-container)]/70 border border-[var(--tsm-tertiary)]/30 p-3 md:p-4">
             <div className="text-[10px] font-bold uppercase text-[var(--tsm-tertiary)]">Total Paid</div>
-            <div className="tsm-font-display text-xl font-bold text-[var(--tsm-tertiary)] mt-0.5">
+            <div className="tsm-font-display text-xl md:text-2xl font-bold text-[var(--tsm-tertiary)] mt-0.5 tabular-nums">
               {formatCompactAmount(ledgerTotalPaid)}
+            </div>
+          </div>
+          <div
+            className={`hidden md:block rounded-xl border p-4 ${
+              ledgerDebt > 0
+                ? 'bg-[var(--tsm-error-container)] border-[var(--tsm-error)]/30 text-[var(--tsm-error)]'
+                : 'bg-[var(--tsm-tertiary-container)] border-[var(--tsm-tertiary)]/30 text-[var(--tsm-tertiary)]'
+            }`}
+          >
+            <div className="text-[10px] font-bold uppercase">
+              {ledgerDebt > 0 ? 'Balance Due' : 'Balance Settled'}
+            </div>
+            <div className="tsm-font-display text-2xl font-bold mt-0.5 tabular-nums">
+              {formatCompactAmount(Math.max(0, ledgerDebt))}
             </div>
           </div>
         </div>
 
-        {/* Balance Status Banner */}
+        {/* Mobile-only Balance Status Banner */}
         <div
-          className={`rounded-xl px-3.5 py-2.5 flex items-center justify-between border ${
+          className={`md:hidden rounded-xl px-3.5 py-2.5 flex items-center justify-between border ${
             ledgerDebt > 0
               ? 'bg-[var(--tsm-error-container)] border-[var(--tsm-error)]/30 text-[var(--tsm-error)]'
               : 'bg-[var(--tsm-tertiary-container)] border-[var(--tsm-tertiary)]/30 text-[var(--tsm-tertiary)]'
@@ -704,13 +718,13 @@ export const CustomersPage: React.FC = () => {
             {ledgerDebt > 0 ? <AlertCircle className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
             <span>{ledgerDebt > 0 ? 'Balance Due' : 'Balance Settled'}</span>
           </div>
-          <span className="tsm-font-display text-lg font-bold">
+          <span className="tsm-font-display text-lg font-bold tabular-nums">
             {formatCompactAmount(Math.max(0, ledgerDebt))}
           </span>
         </div>
 
-        {/* 2x2 Action Buttons */}
-        <div className="grid grid-cols-2 gap-2">
+        {/* 2x2 mobile / 4-col md+ Action Buttons */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-2.5">
           <CompactButton
             variant="gold"
             size="md"
@@ -778,7 +792,7 @@ export const CustomersPage: React.FC = () => {
             subtitle="Create an order or receive cash above to start tracking this customer's balance."
           />
         ) : (
-          <div className="space-y-1.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 md:gap-2.5">
             {historyItems.map((row) => {
               if (row.kind === 'ORDER') {
                 const o = row.order;
@@ -1459,16 +1473,16 @@ export const CustomersPage: React.FC = () => {
 
   // ==================== CUSTOMER WORKSPACE DETAILS ====================
   const renderDetails = (c: Customer) => (
-    <div className="space-y-3 animate-tsm-in">
+    <div className="space-y-3 md:space-y-4 animate-tsm-in">
       <div className="flex items-center gap-2">
         <button
           type="button"
           onClick={() => setSelectedId(null)}
-          className="lg:hidden w-8 h-8 rounded-full bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] flex items-center justify-center cursor-pointer"
+          className="md:hidden w-8 h-8 rounded-full bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] flex items-center justify-center cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <h2 className="tsm-font-display text-lg font-bold truncate" dir="auto">
+        <h2 className="tsm-font-display text-lg md:text-xl font-bold truncate" dir="auto">
           {c.name}&apos;s Workspace Details
         </h2>
       </div>
@@ -1562,13 +1576,13 @@ export const CustomersPage: React.FC = () => {
           No measurement cards saved yet for this customer.
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-2 md:gap-2.5">
           {selectedMeasurements.map((m) => {
             const vals = measurementValues.filter((v) => !v.isDeleted && v.measurementId === m.id);
             return (
               <div
                 key={m.id}
-                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 flex items-center justify-between gap-2"
+                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] hover:border-[var(--tsm-primary)]/40 transition p-3 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
                   <div className="text-xs font-bold truncate" dir="auto">
@@ -1624,61 +1638,84 @@ export const CustomersPage: React.FC = () => {
   // Mobile: full-screen details
   const mobileShowingDetails = Boolean(selectedCustomer);
 
+  // Desktop overview metrics shown when no customer is selected
+  const totalMeasCards = customerMeasurements.filter((m) => !m.isDeleted).length;
+  const totalClientsDue = ledgers
+    .filter((l) => !l.isDeleted && l.pendingDebt > 0)
+    .reduce((s, l) => s + l.pendingDebt, 0);
+  const totalClientsPaid = ledgers
+    .filter((l) => !l.isDeleted)
+    .reduce((s, l) => s + (l.amountPaid || 0), 0);
+
   return (
     <div className="space-y-3">
-      <div className="lg:grid lg:grid-cols-12 lg:gap-4">
+      <div className="md:grid md:grid-cols-12 md:gap-5 items-start">
         {/* Left List Column */}
-        <div className={`lg:col-span-5 space-y-2.5 ${mobileShowingDetails ? 'hidden lg:block' : 'block'}`}>
-          <div className="relative">
-            <Search className="w-4 h-4 text-[var(--tsm-on-surface-variant)] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search customer name or contact..."
-              className="w-full h-9 pl-9 pr-3 rounded-xl border border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)] text-xs focus:outline-none focus:border-[var(--tsm-primary)]"
-            />
+        <div
+          className={`md:col-span-5 xl:col-span-4 space-y-2.5 md:sticky md:top-[76px] md:max-h-[calc(100vh-108px)] md:flex md:flex-col ${
+            mobileShowingDetails ? 'hidden md:flex' : 'block md:flex'
+          }`}
+        >
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[var(--tsm-on-surface-variant)] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search customer name or contact..."
+                className="w-full h-9 pl-9 pr-3 rounded-xl border border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)] text-xs focus:outline-none focus:border-[var(--tsm-primary)]"
+              />
+            </div>
+            <div className="hidden md:block shrink-0">
+              <CompactButton variant="gold" size="md" onClick={openAddCustomer}>
+                <Plus className="w-4 h-4" />
+                <span>Customer</span>
+              </CompactButton>
+            </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 shrink-0">
             <h2 className="tsm-font-display text-lg font-bold">Client Directory</h2>
             <button
               type="button"
               onClick={() => setSortMode((s) => (s === 'new' ? 'name' : 'new'))}
-              className="h-6 px-2.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[10px] font-bold cursor-pointer"
+              className="h-6 px-2.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[10px] font-bold cursor-pointer tabular-nums"
             >
               {filteredCustomers.length} Clients | {sortMode === 'new' ? 'New ▾' : 'A-Z ▾'}
             </button>
           </div>
 
-          {filteredCustomers.length === 0 ? (
-            <EmptyState
-              icon={<Users className="w-5 h-5" />}
-              title="No Tailoring Customers"
-              subtitle="Tap '+ Customer' below to create customer profiles, ledger accounts, and bespoke measurement cards."
-              action={
-                <CompactButton variant="gold" onClick={openAddCustomer}>
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Customer</span>
-                </CompactButton>
-              }
-            />
-          ) : (
-            <div className="space-y-2">
-              {filteredCustomers.map((c) => {
+          <div className="md:flex-1 md:overflow-y-auto md:pr-1 space-y-2">
+            {filteredCustomers.length === 0 ? (
+              <EmptyState
+                icon={<Users className="w-5 h-5" />}
+                title="No Tailoring Customers"
+                subtitle="Tap '+ Customer' to create customer profiles, ledger accounts, and bespoke measurement cards."
+                action={
+                  <CompactButton variant="gold" onClick={openAddCustomer}>
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Customer</span>
+                  </CompactButton>
+                }
+              />
+            ) : (
+              filteredCustomers.map((c) => {
                 const active = selectedId === c.id;
+                const cLedger = !isSubUser ? ledgers.find((l) => !l.isDeleted && l.customerId === c.id) : null;
+                const cDue = cLedger?.pendingDebt || 0;
                 return (
                   <div
                     key={c.id}
                     onClick={() => setSelectedId(c.id)}
                     className={`rounded-2xl bg-[var(--tsm-surface)] border p-2.5 flex items-center justify-between gap-2.5 cursor-pointer transition ${
                       active
-                        ? 'border-[var(--tsm-primary)] ring-1 ring-[var(--tsm-primary)]/30'
-                        : 'border-[var(--tsm-outline-variant)] hover:border-[var(--tsm-primary)]/50'
+                        ? 'border-[var(--tsm-primary)] bg-[var(--tsm-primary-container)]/30'
+                        : 'border-[var(--tsm-outline-variant)] hover:border-[var(--tsm-primary)]/45'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className={`w-10 h-10 rounded-xl font-bold text-xs flex items-center justify-center shrink-0 ${active ? 'tsm-grad-gold text-white' : 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)]'}`}>
                         {getInitials(c.name)}
                       </div>
                       <div className="min-w-0">
@@ -1693,35 +1730,75 @@ export const CustomersPage: React.FC = () => {
                         )}
                       </div>
                     </div>
-                    <span className="h-7 px-2.5 rounded-lg tsm-grad-gold text-[10px] font-bold inline-flex items-center gap-1 shrink-0">
-                      <span>Details</span>
-                      <ArrowRight className="w-3 h-3" />
-                    </span>
+                    <div className="shrink-0 flex items-center gap-1.5">
+                      {!isSubUser && cDue > 0 && (
+                        <span className="hidden md:inline-flex h-6 px-2 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] text-[10px] font-bold items-center tabular-nums">
+                          Due {formatCompactAmount(cDue)}
+                        </span>
+                      )}
+                      <span className="md:hidden h-7 px-2.5 rounded-lg tsm-grad-gold text-[10px] font-bold inline-flex items-center gap-1 shrink-0">
+                        <span>Details</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </span>
+                      <ArrowRight className={`hidden md:block w-4 h-4 ${active ? 'text-[var(--tsm-primary)]' : 'text-[var(--tsm-outline)]'}`} />
+                    </div>
                   </div>
                 );
-              })}
-            </div>
-          )}
+              })
+            )}
+          </div>
         </div>
 
-        {/* Right Detail Column (Desktop split or mobile full-screen) */}
-        <div className={`lg:col-span-7 ${mobileShowingDetails ? 'block' : 'hidden lg:block'}`}>
+        {/* Right Detail Column (Tablet/Desktop split or mobile full-screen) */}
+        <div className={`md:col-span-7 xl:col-span-8 ${mobileShowingDetails ? 'block' : 'hidden md:block'}`}>
           {selectedCustomer ? (
             renderDetails(selectedCustomer)
           ) : (
-            <div className="hidden lg:flex h-64 rounded-2xl border border-dashed border-[var(--tsm-outline)] items-center justify-center text-xs text-[var(--tsm-on-surface-variant)]">
-              Select a customer from the directory to view measurements & ledger.
+            <div className="hidden md:block space-y-4 animate-tsm-in">
+              <div className={`grid gap-3.5 ${isSubUser ? 'grid-cols-2' : 'grid-cols-2 xl:grid-cols-3'}`}>
+                <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-on-surface-variant)]">Total Clients</div>
+                  <div className="tsm-font-display text-2xl font-bold mt-1.5 tabular-nums">{customers.length}</div>
+                </div>
+                <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4">
+                  <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-primary)]">Saved Size Cards</div>
+                  <div className="tsm-font-display text-2xl font-bold mt-1.5 tabular-nums text-[var(--tsm-primary)]">{totalMeasCards}</div>
+                </div>
+                {!isSubUser && (
+                  <div className="rounded-2xl bg-[var(--tsm-error-container)]/70 border border-[var(--tsm-error)]/25 p-4 col-span-2 xl:col-span-1">
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-error)]">Pending Balance Due</div>
+                    <div className="tsm-font-display text-2xl font-bold mt-1.5 tabular-nums text-[var(--tsm-error)]">{formatCompactAmount(totalClientsDue)}</div>
+                    <div className="text-[10px] text-[var(--tsm-on-surface-variant)] mt-0.5 tabular-nums">
+                      Collected: {formatCompactAmount(totalClientsPaid)}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-dashed border-[var(--tsm-outline)] bg-[var(--tsm-surface)]/60 p-10 text-center flex flex-col items-center justify-center gap-2.5">
+                <div className="w-12 h-12 rounded-2xl bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] flex items-center justify-center">
+                  <Users className="w-6 h-6" />
+                </div>
+                <h3 className="tsm-font-display text-lg font-bold">Select a Client</h3>
+                <p className="text-xs text-[var(--tsm-on-surface-variant)] max-w-sm leading-relaxed">
+                  Choose a customer from the directory on the left to inspect saved sizing tickets, edit details, print receipts, or manage their ledger book.
+                </p>
+                <CompactButton variant="gold" size="md" onClick={openAddCustomer} className="mt-1">
+                  <Plus className="w-4 h-4" />
+                  <span>Add New Customer</span>
+                </CompactButton>
+              </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* Gold FAB "+ Customer" */}
+      {/* Mobile-only Gold FAB "+ Customer" */}
       {!mobileShowingDetails && (
         <button
           type="button"
           onClick={openAddCustomer}
-          className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 h-11 px-4 rounded-2xl tsm-grad-gold shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
+          className="md:hidden fixed bottom-20 right-4 z-30 h-11 px-4 rounded-2xl tsm-grad-gold shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
         >
           <Plus className="w-4 h-4" />
           <span>Customer</span>

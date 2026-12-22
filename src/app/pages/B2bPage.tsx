@@ -237,69 +237,71 @@ export const B2bPage: React.FC = () => {
         </div>
 
         {/* Slim 3-Column Summary Strip (ZERO P&L, ZERO currency signs) */}
-        <div className="grid grid-cols-3 gap-1.5 text-center">
-          <div className="rounded-lg bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] py-1.5 px-1">
-            <div className="text-[9px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">
+        <div className="grid grid-cols-3 gap-1.5 md:gap-3.5 text-center md:text-left">
+          <div className="rounded-lg md:rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] py-1.5 px-1 md:p-4">
+            <div className="text-[9px] md:text-[10px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">
               {selectedPartner.isReadOnlyBuyer ? 'Bought' : 'Supplied'}
             </div>
-            <div className="tsm-font-display text-sm font-bold leading-tight">{formatCompactAmount(totalSupplied)}</div>
+            <div className="tsm-font-display text-sm md:text-2xl font-bold leading-tight tabular-nums md:mt-1">{formatCompactAmount(totalSupplied)}</div>
           </div>
-          <div className="rounded-lg bg-[var(--tsm-b2b-tint)] border border-[var(--tsm-b2b-border)] py-1.5 px-1">
-            <div className="text-[9px] font-bold uppercase text-[var(--tsm-b2b-teal)]">Paid</div>
-            <div className="tsm-font-display text-sm font-bold leading-tight text-[var(--tsm-b2b-teal)]">
+          <div className="rounded-lg md:rounded-2xl bg-[var(--tsm-b2b-tint)] border border-[var(--tsm-b2b-border)] py-1.5 px-1 md:p-4">
+            <div className="text-[9px] md:text-[10px] font-bold uppercase text-[var(--tsm-b2b-teal)]">Paid</div>
+            <div className="tsm-font-display text-sm md:text-2xl font-bold leading-tight text-[var(--tsm-b2b-teal)] tabular-nums md:mt-1">
               {formatCompactAmount(totalPaid)}
             </div>
           </div>
           <div
-            className={`rounded-lg border py-1.5 px-1 ${
+            className={`rounded-lg md:rounded-2xl border py-1.5 px-1 md:p-4 ${
               balanceDue > 0
                 ? 'bg-[var(--tsm-error-container)] border-[var(--tsm-error)]/30 text-[var(--tsm-error)]'
                 : 'bg-[var(--tsm-b2b-tint)] border-[var(--tsm-b2b-border)] text-[var(--tsm-b2b-teal)]'
             }`}
           >
-            <div className="text-[9px] font-bold uppercase">
+            <div className="text-[9px] md:text-[10px] font-bold uppercase">
               {selectedPartner.isReadOnlyBuyer ? 'To Pay' : 'Balance Due'}
             </div>
-            <div className="tsm-font-display text-sm font-bold leading-tight">{formatCompactAmount(balanceDue)}</div>
+            <div className="tsm-font-display text-sm md:text-2xl font-bold leading-tight tabular-nums md:mt-1">{formatCompactAmount(balanceDue)}</div>
           </div>
         </div>
 
-        {/* Seller Action Buttons */}
-        {!selectedPartner.isReadOnlyBuyer && canAdd && (
-          <div className="grid grid-cols-2 gap-2">
-            <CompactButton
-              variant="teal"
-              onClick={() => {
-                setEditingEntry(null);
-                setSItems([]);
-                setSPayMode('PENDING');
-                setSPaid('');
-                setSNote('');
-                setSDate(new Date().toISOString().slice(0, 10));
-                setSupplyOpen(true);
-              }}
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Supply</span>
-            </CompactButton>
-            <CompactButton
-              variant="outlined"
-              className="border-[var(--tsm-b2b-teal)]/50 text-[var(--tsm-b2b-teal)]"
-              onClick={() => {
-                setEditingEntry(null);
-                setPAmt('');
-                setPNote('');
-                setPDate(new Date().toISOString().slice(0, 10));
-                setPayOpen(true);
-              }}
-            >
-              Payment
-            </CompactButton>
-          </div>
-        )}
+        {/* Actions + Period Filter Row on md+ */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-3">
+          {!selectedPartner.isReadOnlyBuyer && canAdd && (
+            <div className="grid grid-cols-2 md:flex md:items-center gap-2">
+              <CompactButton
+                variant="teal"
+                size="md"
+                onClick={() => {
+                  setEditingEntry(null);
+                  setSItems([]);
+                  setSPayMode('PENDING');
+                  setSPaid('');
+                  setSNote('');
+                  setSDate(new Date().toISOString().slice(0, 10));
+                  setSupplyOpen(true);
+                }}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Supply</span>
+              </CompactButton>
+              <CompactButton
+                variant="outlined"
+                size="md"
+                className="border-[var(--tsm-b2b-teal)]/50 text-[var(--tsm-b2b-teal)]"
+                onClick={() => {
+                  setEditingEntry(null);
+                  setPAmt('');
+                  setPNote('');
+                  setPDate(new Date().toISOString().slice(0, 10));
+                  setPayOpen(true);
+                }}
+              >
+                Payment
+              </CompactButton>
+            </div>
+          )}
 
-        {/* Period Filter Chips */}
-        <div className="space-y-1.5">
+          {/* Period Filter Chips */}
           <div className="flex items-center gap-1 overflow-x-auto pb-0.5">
             {([
               ['ALL', 'All'],
@@ -310,23 +312,24 @@ export const B2bPage: React.FC = () => {
               <FilterPill24 key={k} active={period === k} label={lbl} tone="teal" onClick={() => setPeriod(k)} />
             ))}
           </div>
-          {period === 'RANGE' && (
-            <div className="grid grid-cols-2 gap-1.5">
-              <input
-                type="date"
-                value={rangeStart}
-                onChange={(e) => setRangeStart(e.target.value)}
-                className="h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
-              />
-              <input
-                type="date"
-                value={rangeEnd}
-                onChange={(e) => setRangeEnd(e.target.value)}
-                className="h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
-              />
-            </div>
-          )}
         </div>
+
+        {period === 'RANGE' && (
+          <div className="grid grid-cols-2 md:max-w-sm gap-1.5">
+            <input
+              type="date"
+              value={rangeStart}
+              onChange={(e) => setRangeStart(e.target.value)}
+              className="h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
+            />
+            <input
+              type="date"
+              value={rangeEnd}
+              onChange={(e) => setRangeEnd(e.target.value)}
+              className="h-8 px-2 rounded-lg border border-[var(--tsm-outline)] bg-[var(--tsm-surface)] text-xs"
+            />
+          </div>
+        )}
 
         <div className="text-[11px] font-bold text-[var(--tsm-on-surface-variant)]">
           History ({filtered.length}) • {bounds.label}
@@ -346,7 +349,7 @@ export const B2bPage: React.FC = () => {
             }
           />
         ) : (
-          <div className="space-y-1.5">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-1.5 md:gap-2.5">
             {filtered.map((entry) => {
               const badgeCls =
                 entry.paymentStatus === 'FULL' || entry.paymentStatus === 'PAYMENT'
@@ -775,15 +778,48 @@ export const B2bPage: React.FC = () => {
   const sellerSummaryDue = Math.max(0, sellerEntries.reduce((s, e) => s + e.balanceDelta, 0));
 
   return (
-    <div className="space-y-2.5 animate-tsm-in">
-      {/* Teal Banner */}
-      <div className="rounded-xl tsm-grad-teal p-3 text-white">
-        <div className="tsm-font-display text-base font-bold">B2B Material Ledger</div>
-        <div className="text-[10px] opacity-90">Separate from Customer Ledger & Stock</div>
+    <div className="space-y-2.5 md:space-y-4 animate-tsm-in">
+      {/* Teal Banner + Tabs Row */}
+      <div className="rounded-xl md:rounded-2xl tsm-grad-teal p-3 md:px-5 md:py-4 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+        <div>
+          <div className="tsm-font-display text-base md:text-xl font-bold">B2B Material Ledger</div>
+          <div className="text-[10px] md:text-xs opacity-90">Separate from Customer Ledger &amp; Stock</div>
+        </div>
+        <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setTab('partners')}
+            className={`h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer transition whitespace-nowrap ${
+              tab === 'partners' ? 'bg-white text-[var(--tsm-b2b-teal)] shadow-sm' : 'bg-white/15 text-white hover:bg-white/25'
+            }`}
+          >
+            Partners ({b2bLinks.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('items')}
+            className={`h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer transition whitespace-nowrap ${
+              tab === 'items' ? 'bg-white text-[var(--tsm-b2b-teal)] shadow-sm' : 'bg-white/15 text-white hover:bg-white/25'
+            }`}
+          >
+            Items ({b2bCatalog.length})
+          </button>
+          {!isSubUser && (
+            <button
+              type="button"
+              onClick={() => setTab('purchases')}
+              className={`h-8 px-3 rounded-lg text-xs font-semibold cursor-pointer transition whitespace-nowrap ${
+                tab === 'purchases' ? 'bg-white text-[var(--tsm-b2b-teal)] shadow-sm' : 'bg-white/15 text-white hover:bg-white/25'
+              }`}
+            >
+              Purchases ({buyerGroups.length})
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto">
+      {/* Mobile-only Tabs */}
+      <div className="md:hidden flex items-center gap-1.5 overflow-x-auto">
         <FilterPill24 active={tab === 'partners'} tone="teal" label={`Partners (${b2bLinks.length})`} onClick={() => setTab('partners')} />
         <FilterPill24 active={tab === 'items'} tone="teal" label={`Items (${b2bCatalog.length})`} onClick={() => setTab('items')} />
         {!isSubUser && (
@@ -792,19 +828,19 @@ export const B2bPage: React.FC = () => {
       </div>
 
       {tab === 'partners' && (
-        <div className="space-y-2">
-          <div className="grid grid-cols-3 gap-1.5 text-center">
-            <div className="rounded-lg bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] py-1.5">
-              <div className="text-[9px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Supplied</div>
-              <div className="tsm-font-display text-sm font-bold">{formatCompactAmount(sellerSummarySupplied)}</div>
+        <div className="space-y-2 md:space-y-4">
+          <div className="grid grid-cols-3 gap-1.5 md:gap-3.5 text-center md:text-left">
+            <div className="rounded-lg md:rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] py-1.5 md:p-4">
+              <div className="text-[9px] md:text-[10px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">Supplied</div>
+              <div className="tsm-font-display text-sm md:text-2xl font-bold tabular-nums md:mt-1">{formatCompactAmount(sellerSummarySupplied)}</div>
             </div>
-            <div className="rounded-lg bg-[var(--tsm-b2b-tint)] border border-[var(--tsm-b2b-border)] py-1.5 text-[var(--tsm-b2b-teal)]">
-              <div className="text-[9px] font-bold uppercase">Collected</div>
-              <div className="tsm-font-display text-sm font-bold">{formatCompactAmount(sellerSummaryPaid)}</div>
+            <div className="rounded-lg md:rounded-2xl bg-[var(--tsm-b2b-tint)] border border-[var(--tsm-b2b-border)] py-1.5 md:p-4 text-[var(--tsm-b2b-teal)]">
+              <div className="text-[9px] md:text-[10px] font-bold uppercase">Collected</div>
+              <div className="tsm-font-display text-sm md:text-2xl font-bold tabular-nums md:mt-1">{formatCompactAmount(sellerSummaryPaid)}</div>
             </div>
-            <div className="rounded-lg bg-[var(--tsm-error-container)] border border-[var(--tsm-error)]/25 py-1.5 text-[var(--tsm-error)]">
-              <div className="text-[9px] font-bold uppercase">Due</div>
-              <div className="tsm-font-display text-sm font-bold">{formatCompactAmount(sellerSummaryDue)}</div>
+            <div className="rounded-lg md:rounded-2xl bg-[var(--tsm-error-container)] border border-[var(--tsm-error)]/25 py-1.5 md:p-4 text-[var(--tsm-error)]">
+              <div className="text-[9px] md:text-[10px] font-bold uppercase">Due</div>
+              <div className="tsm-font-display text-sm md:text-2xl font-bold tabular-nums md:mt-1">{formatCompactAmount(sellerSummaryDue)}</div>
             </div>
           </div>
 
@@ -813,24 +849,26 @@ export const B2bPage: React.FC = () => {
               <div className="text-[10px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">
                 Pending Requests
               </div>
-              {pendingSentInvites.map((inv) => (
-                <div
-                  key={inv.id}
-                  className="rounded-xl bg-[var(--tsm-amber-tint)] border border-[var(--tsm-pending-amber)]/30 px-3 py-2 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold truncate">{inv.targetName}</div>
-                    <div className="text-[10px] text-[var(--tsm-pending-amber)]">Pending in Chat</div>
-                  </div>
-                  <CompactButton
-                    variant="crimson"
-                    size="xs"
-                    onClick={() => void cancelB2bInvite(inv).then(() => showToast('Request cancelled'))}
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                {pendingSentInvites.map((inv) => (
+                  <div
+                    key={inv.id}
+                    className="rounded-xl bg-[var(--tsm-amber-tint)] border border-[var(--tsm-pending-amber)]/30 px-3 py-2 flex items-center justify-between gap-2"
                   >
-                    Cancel
-                  </CompactButton>
-                </div>
-              ))}
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">{inv.targetName}</div>
+                      <div className="text-[10px] text-[var(--tsm-pending-amber)]">Pending in Chat</div>
+                    </div>
+                    <CompactButton
+                      variant="crimson"
+                      size="xs"
+                      onClick={() => void cancelB2bInvite(inv).then(() => showToast('Request cancelled'))}
+                    >
+                      Cancel
+                    </CompactButton>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
@@ -841,62 +879,64 @@ export const B2bPage: React.FC = () => {
               subtitle="Open Chat and send a B2B Partner Request to connect shops for material billing."
             />
           ) : (
-            b2bLinks.map((link) => {
-              const pId = b2bPartnerIdFor(link, activeOwnerId);
-              const pName = b2bPartnerNameFor(link, activeOwnerId);
-              const due = Math.max(
-                0,
-                sellerEntries.filter((e) => e.buyerId === pId).reduce((s, e) => s + e.balanceDelta, 0)
-              );
-              return (
-                <div
-                  key={link.id}
-                  onClick={() => setSelectedPartner({ id: pId, name: pName, isReadOnlyBuyer: false })}
-                  className="rounded-xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:border-[var(--tsm-b2b-teal)]"
-                >
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold truncate">{pName}</div>
-                    <div className="text-[10px] text-[var(--tsm-on-surface-variant)]">Tap to open ledger ›</div>
-                  </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      due > 0
-                        ? 'bg-[var(--tsm-error-container)] text-[var(--tsm-error)]'
-                        : 'bg-[var(--tsm-b2b-tint)] text-[var(--tsm-b2b-teal)]'
-                    }`}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-3">
+              {b2bLinks.map((link) => {
+                const pId = b2bPartnerIdFor(link, activeOwnerId);
+                const pName = b2bPartnerNameFor(link, activeOwnerId);
+                const due = Math.max(
+                  0,
+                  sellerEntries.filter((e) => e.buyerId === pId).reduce((s, e) => s + e.balanceDelta, 0)
+                );
+                return (
+                  <div
+                    key={link.id}
+                    onClick={() => setSelectedPartner({ id: pId, name: pName, isReadOnlyBuyer: false })}
+                    className="rounded-xl md:rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] px-3 md:p-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:border-[var(--tsm-b2b-teal)] transition"
                   >
-                    {due > 0 ? `Due: ${formatCompactAmount(due)}` : 'Settled'}
-                  </span>
-                </div>
-              );
-            })
+                    <div className="min-w-0">
+                      <div className="text-xs md:text-sm font-bold truncate">{pName}</div>
+                      <div className="text-[10px] md:text-[11px] text-[var(--tsm-on-surface-variant)]">Open ledger ›</div>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
+                        due > 0
+                          ? 'bg-[var(--tsm-error-container)] text-[var(--tsm-error)]'
+                          : 'bg-[var(--tsm-b2b-tint)] text-[var(--tsm-b2b-teal)]'
+                      }`}
+                    >
+                      {due > 0 ? `Due: ${formatCompactAmount(due)}` : 'Settled'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
       )}
 
       {tab === 'items' && (
-        <div className="space-y-2">
+        <div className="space-y-2 md:space-y-3">
           {canEdit && (
             <div className="flex items-center gap-2">
               <CompactButton
                 variant="teal"
-                size="xs"
+                size="sm"
                 onClick={() => {
                   setCatName('');
                   setCatPrice('');
                   setCatModal({ open: true, editing: null });
                 }}
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="w-3.5 h-3.5" />
                 <span>Add Item</span>
               </CompactButton>
               {b2bCatalog.length === 0 && (
                 <CompactButton
                   variant="outlined"
-                  size="xs"
+                  size="sm"
                   onClick={() => void loadStarterCatalogItems(activeOwnerId).then(() => showToast('Starter items added'))}
                 >
-                  <Sparkles className="w-3 h-3" />
+                  <Sparkles className="w-3.5 h-3.5" />
                   <span>Load Starter List</span>
                 </CompactButton>
               )}
@@ -910,15 +950,15 @@ export const B2bPage: React.FC = () => {
               subtitle="No items yet. Add Bain (40), Collar (100), Thread Reel (20) for quick counting."
             />
           ) : (
-            <div className="space-y-1.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1.5 md:gap-3">
               {b2bCatalog.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] px-3 py-2 flex items-center justify-between gap-2"
+                  className="rounded-xl md:rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] px-3 md:p-3.5 py-2 flex items-center justify-between gap-2"
                 >
                   <div>
-                    <div className="text-xs font-bold">{item.name}</div>
-                    <div className="text-[10px] text-[var(--tsm-b2b-teal)] font-semibold">
+                    <div className="text-xs md:text-sm font-bold">{item.name}</div>
+                    <div className="text-[10px] md:text-[11px] text-[var(--tsm-b2b-teal)] font-semibold tabular-nums">
                       Default: {formatCompactAmount(item.defaultPrice)}
                     </div>
                   </div>
@@ -931,14 +971,14 @@ export const B2bPage: React.FC = () => {
                           setCatPrice(String(item.defaultPrice));
                           setCatModal({ open: true, editing: item });
                         }}
-                        className="w-7 h-7 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
+                        className="w-7 h-7 rounded-lg bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
                       >
                         <Pencil className="w-3 h-3" />
                       </button>
                       <button
                         type="button"
                         onClick={() => void deleteB2bCatalogItem(activeOwnerId, item.id).then(() => showToast('Item deleted'))}
-                        className="w-7 h-7 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                        className="w-7 h-7 rounded-lg bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
@@ -960,26 +1000,28 @@ export const B2bPage: React.FC = () => {
               subtitle="No purchases recorded yet. Bills added by your linked B2B suppliers appear here read-only."
             />
           ) : (
-            buyerGroups.map((grp) => {
-              const due = Math.max(0, grp.entries.reduce((s, e) => s + e.balanceDelta, 0));
-              return (
-                <div
-                  key={grp.sellerId}
-                  onClick={() => setSelectedPartner({ id: grp.sellerId, name: grp.sellerName, isReadOnlyBuyer: true })}
-                  className="rounded-xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] px-3 py-2.5 flex items-center justify-between gap-2 cursor-pointer"
-                >
-                  <div>
-                    <div className="text-xs font-bold">{grp.sellerName}</div>
-                    <div className="text-[10px] text-[var(--tsm-on-surface-variant)]">
-                      {grp.entries.length} bill{grp.entries.length === 1 ? '' : 's'} • Read-Only
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-3">
+              {buyerGroups.map((grp) => {
+                const due = Math.max(0, grp.entries.reduce((s, e) => s + e.balanceDelta, 0));
+                return (
+                  <div
+                    key={grp.sellerId}
+                    onClick={() => setSelectedPartner({ id: grp.sellerId, name: grp.sellerName, isReadOnlyBuyer: true })}
+                    className="rounded-xl md:rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] px-3 md:p-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:border-[var(--tsm-b2b-teal)] transition"
+                  >
+                    <div>
+                      <div className="text-xs md:text-sm font-bold">{grp.sellerName}</div>
+                      <div className="text-[10px] md:text-[11px] text-[var(--tsm-on-surface-variant)] tabular-nums">
+                        {grp.entries.length} bill{grp.entries.length === 1 ? '' : 's'} • Read-Only
+                      </div>
                     </div>
+                    <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums ${due > 0 ? 'bg-[var(--tsm-error-container)] text-[var(--tsm-error)]' : 'bg-[var(--tsm-b2b-tint)] text-[var(--tsm-b2b-teal)]'}`}>
+                      {due > 0 ? `To Pay: ${formatCompactAmount(due)}` : 'Settled'}
+                    </span>
                   </div>
-                  <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${due > 0 ? 'bg-[var(--tsm-error-container)] text-[var(--tsm-error)]' : 'bg-[var(--tsm-b2b-tint)] text-[var(--tsm-b2b-teal)]'}`}>
-                    {due > 0 ? `To Pay: ${formatCompactAmount(due)}` : 'Settled'}
-                  </span>
-                </div>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </div>
       )}

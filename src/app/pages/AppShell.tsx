@@ -129,6 +129,15 @@ export const AppShell: React.FC<AppShellProps> = ({
     setShowDrawer(false);
   };
 
+  const activeMainLabel =
+    mainNavItems.find((m) => m.id === activeTab)?.label || 'Customers';
+  const activeControlLabel =
+    controlItems.find((c) => c.id === activeControlTab)?.label || 'Brand Identity';
+  const desktopPageTitle =
+    activeTab === 'profile' ? activeControlLabel : activeMainLabel;
+  const desktopBreadcrumb =
+    activeTab === 'profile' ? 'Control Center' : 'Tailor Workspace';
+
   if (isPinLocked) {
     return (
       <div className="tsm-app min-h-screen flex items-center justify-center p-4" data-theme={theme}>
@@ -176,48 +185,53 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   return (
     <div
-      className="tsm-app min-h-screen flex flex-col lg:flex-row bg-[var(--tsm-bg)] text-[var(--tsm-on-surface)]"
+      className="tsm-app min-h-screen flex flex-col md:flex-row bg-[var(--tsm-bg)] text-[var(--tsm-on-surface)]"
       data-theme={theme}
     >
-      {/* Desktop / Tablet Sidebar Navigation Rail (>= 900px) */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-56 lg:shrink-0 border-r border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)] sticky top-0 h-screen">
-        <div className="flex items-center gap-2.5 px-4 py-3.5 border-b border-[var(--tsm-outline-variant)]">
-          <div className="w-9 h-9 rounded-xl tsm-grad-gold flex items-center justify-center shadow-sm shrink-0">
-            <Scissors className="w-4.5 h-4.5 text-white" />
+      {/* Desktop / Tablet Sidebar Navigation Rail (>= 768px) */}
+      <aside className="hidden md:flex md:flex-col md:w-56 lg:w-64 shrink-0 border-r border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)] sticky top-0 h-screen">
+        <div className="flex items-center gap-2.5 px-4 h-14 border-b border-[var(--tsm-outline-variant)] shrink-0">
+          <div className="w-8 h-8 rounded-xl tsm-grad-gold flex items-center justify-center shadow-sm shrink-0">
+            <Scissors className="w-4 h-4 text-white" />
           </div>
           <div className="min-w-0">
             <div className="tsm-font-display text-sm font-bold leading-tight truncate">
               Tailor Workspace
             </div>
-            <div className="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded-full bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)] text-[9px] font-bold">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--tsm-tertiary)]" />
-              {isOnline ? 'Uploaded & Synced' : 'Offline Mode'}
+            <div className="inline-flex items-center gap-1 mt-0.5 text-[9px] font-bold text-[var(--tsm-tertiary)] leading-none">
+              <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-[var(--tsm-tertiary)]' : 'bg-[var(--tsm-pending-amber)]'}`} />
+              <span>{isOnline ? 'Uploaded & Synced' : 'Offline Mode'}</span>
             </div>
           </div>
         </div>
 
-        <nav className="flex-1 p-2.5 space-y-1 overflow-y-auto">
-          {mainNavItems.map((item) => {
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onSelectTab(item.id)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                  active
-                    ? 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)]'
-                    : 'text-[var(--tsm-on-surface-variant)] hover:bg-[var(--tsm-surface-variant)]'
-                }`}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+        <nav className="flex-1 p-3 space-y-0.5 overflow-y-auto">
+          <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-on-surface-variant)]/70">
+            Workspace
+          </div>
+          {mainNavItems
+            .filter((item) => item.id !== 'profile')
+            .map((item) => {
+              const active = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onSelectTab(item.id)}
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] font-bold'
+                      : 'text-[var(--tsm-on-surface-variant)] hover:bg-[var(--tsm-surface-variant)] hover:text-[var(--tsm-on-surface)]'
+                  }`}
+                >
+                  {item.icon}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
 
-          <div className="pt-3 mt-2 border-t border-[var(--tsm-outline-variant)]">
-            <div className="px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-on-surface-variant)]/70">
+          <div className="pt-4 mt-3 border-t border-[var(--tsm-outline-variant)] space-y-0.5">
+            <div className="px-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-on-surface-variant)]/70">
               Control Center
             </div>
             {controlItems.map((ci) => {
@@ -227,10 +241,10 @@ export const AppShell: React.FC<AppShellProps> = ({
                   key={ci.id}
                   type="button"
                   onClick={() => handleOpenControlTab(ci.id)}
-                  className={`w-full flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition cursor-pointer whitespace-nowrap ${
                     active
-                      ? 'bg-[var(--tsm-primary-container)]/70 text-[var(--tsm-primary)]'
-                      : 'text-[var(--tsm-on-surface-variant)] hover:bg-[var(--tsm-surface-variant)]'
+                      ? 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] font-bold'
+                      : 'text-[var(--tsm-on-surface-variant)] hover:bg-[var(--tsm-surface-variant)] hover:text-[var(--tsm-on-surface)]'
                   }`}
                 >
                   {ci.icon}
@@ -241,12 +255,12 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         </nav>
 
-        <div className="p-2.5 border-t border-[var(--tsm-outline-variant)] space-y-1.5">
-          <div className="flex items-center justify-between gap-2 px-1">
+        <div className="p-3 border-t border-[var(--tsm-outline-variant)] space-y-2 shrink-0">
+          <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={toggleTheme}
-              className="h-7 px-2 rounded-lg border border-[var(--tsm-outline-variant)] text-[11px] font-semibold flex items-center gap-1.5 hover:bg-[var(--tsm-surface-variant)] cursor-pointer"
+              className="h-7 px-2.5 rounded-lg border border-[var(--tsm-outline-variant)] bg-[var(--tsm-bg)] text-[11px] font-semibold flex items-center gap-1.5 hover:bg-[var(--tsm-surface-variant)] transition cursor-pointer"
             >
               {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
               <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
@@ -269,13 +283,14 @@ export const AppShell: React.FC<AppShellProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         {/* Persistent Top App Bar */}
-        <header className="sticky top-0 z-40 h-14 px-3 lg:px-5 flex items-center justify-between gap-2 border-b border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)]/95 backdrop-blur-md">
+        <header className="sticky top-0 z-40 h-14 px-3 md:px-6 lg:px-8 flex items-center justify-between gap-3 border-b border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)]/95 backdrop-blur-md shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="lg:hidden w-9 h-9 rounded-xl tsm-grad-gold flex items-center justify-center shadow-sm shrink-0">
+            <div className="md:hidden w-9 h-9 rounded-xl tsm-grad-gold flex items-center justify-center shadow-sm shrink-0">
               <Scissors className="w-4.5 h-4.5 text-white" />
             </div>
-            <div className="min-w-0">
-              <h1 className="tsm-font-display text-lg lg:text-xl font-bold leading-none text-[var(--tsm-on-surface)] truncate">
+            {/* Mobile Brand Header */}
+            <div className="md:hidden min-w-0">
+              <h1 className="tsm-font-display text-lg font-bold leading-none text-[var(--tsm-on-surface)] truncate">
                 Tailor Workspace
               </h1>
               <div className="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)] text-[10px] font-bold leading-none">
@@ -283,16 +298,31 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <span>{isOnline ? 'Uploaded & Synced' : 'Offline — Cached'}</span>
               </div>
             </div>
+            {/* Tablet / Desktop Contextual Title */}
+            <div className="hidden md:flex items-center gap-2 min-w-0">
+              <span className="text-xs font-medium text-[var(--tsm-on-surface-variant)] whitespace-nowrap">
+                {desktopBreadcrumb}
+              </span>
+              <span className="text-xs text-[var(--tsm-outline)]">/</span>
+              <h1 className="tsm-font-display text-lg font-bold leading-none text-[var(--tsm-on-surface)] truncate">
+                {desktopPageTitle}
+              </h1>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div className="hidden sm:block lg:hidden">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="hidden sm:block md:hidden">
               <PWAInstallButton compact />
             </div>
+            {user && (
+              <span className="hidden md:inline-block text-[11px] font-medium text-[var(--tsm-on-surface-variant)] max-w-[200px] truncate">
+                {isSubUser ? 'Helper Access' : user.displayName || user.email}
+              </span>
+            )}
             <button
               type="button"
               onClick={toggleTheme}
-              className="lg:hidden w-8 h-8 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center text-[var(--tsm-on-surface)] cursor-pointer"
+              className="md:hidden w-8 h-8 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center text-[var(--tsm-on-surface)] cursor-pointer"
               aria-label="Toggle theme"
             >
               {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
@@ -313,7 +343,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             <button
               type="button"
               onClick={() => setShowDrawer(true)}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--tsm-on-surface)] hover:bg-[var(--tsm-surface-variant)] transition cursor-pointer"
+              className="md:hidden w-8 h-8 rounded-full flex items-center justify-center text-[var(--tsm-on-surface)] hover:bg-[var(--tsm-surface-variant)] transition cursor-pointer"
               aria-label="Control Center Menu"
             >
               <Menu className="w-5 h-5" />
@@ -322,13 +352,13 @@ export const AppShell: React.FC<AppShellProps> = ({
         </header>
 
         {/* Scrollable Workspace Body */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-3 lg:px-5 pt-3 pb-20 lg:pb-6">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 md:px-6 lg:px-8 pt-3 md:pt-5 pb-20 md:pb-8">
           {children}
         </main>
       </div>
 
       {/* Mobile Bottom Navigation Bar (4 Tabs — Exact Order) */}
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-40 h-16 px-2 border-t border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)]/95 backdrop-blur-md grid grid-cols-4 items-center">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 h-16 px-2 border-t border-[var(--tsm-outline-variant)] bg-[var(--tsm-surface)]/95 backdrop-blur-md grid grid-cols-4 items-center">
         {mainNavItems.map((item) => {
           const active = activeTab === item.id;
           return (
@@ -497,7 +527,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Floating Toast Notification */}
       {toast && (
-        <div className="no-print fixed bottom-20 lg:bottom-5 left-1/2 -translate-x-1/2 z-[180] px-4 py-2 rounded-full bg-[#181512] text-[#FBF8F3] text-xs font-semibold shadow-xl border border-[var(--tsm-primary)]/40 flex items-center gap-2 whitespace-nowrap animate-tsm-in">
+        <div className="no-print fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[180] px-4 py-2 rounded-full bg-[#181512] text-[#FBF8F3] text-xs font-semibold shadow-xl border border-[var(--tsm-primary)]/40 flex items-center gap-2 whitespace-nowrap animate-tsm-in">
           <Check className="w-3.5 h-3.5 text-[#F0C252]" />
           <span>{toast}</span>
         </div>

@@ -116,12 +116,34 @@ export const TemplatesPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-3 animate-tsm-in">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="tsm-font-display text-lg font-bold">Sizing Templates</h2>
-        <span className="h-6 px-2.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[10px] font-bold inline-flex items-center">
-          Guide
-        </span>
+    <div className="space-y-3 md:space-y-5 animate-tsm-in">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="tsm-font-display text-lg md:text-2xl font-bold leading-tight">Sizing Templates</h2>
+          <p className="hidden md:block text-xs text-[var(--tsm-on-surface-variant)] mt-0.5">
+            Define garment fitting sizes, style demands, and conditional rules used on customer cards.
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="h-6 px-2.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[10px] font-bold inline-flex items-center">
+            {templates.length} {templates.length === 1 ? 'Template' : 'Templates'}
+          </span>
+          {!isSubUser && (
+            <div className="hidden md:block">
+              <CompactButton
+                variant="gold"
+                size="md"
+                onClick={() => {
+                  setTplName('');
+                  setNewTplOpen(true);
+                }}
+              >
+                <Plus className="w-4 h-4" />
+                <span>New Template</span>
+              </CompactButton>
+            </div>
+          )}
+        </div>
       </div>
 
       {templates.length === 0 ? (
@@ -131,7 +153,7 @@ export const TemplatesPage: React.FC = () => {
           subtitle={
             isSubUser
               ? 'Your shop owner has not created any sizing templates yet.'
-              : "Tap '+ New Template' at the bottom right to define garment measurements and bespoke rules."
+              : "Tap '+ New Template' to define garment measurements and bespoke rules."
           }
           action={
             !isSubUser ? (
@@ -143,52 +165,95 @@ export const TemplatesPage: React.FC = () => {
           }
         />
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5 md:gap-4">
           {templates.map((tpl, idx) => {
-            const count = fields.filter((f) => !f.isDeleted && f.templateId === tpl.id).length;
+            const tplFields = fields.filter((f) => !f.isDeleted && f.templateId === tpl.id);
+            const count = tplFields.length;
+            const fittingCount = tplFields.filter((f) => !f.isDemand).length;
+            const demandCount = tplFields.filter((f) => Boolean(f.isDemand)).length;
             const isDefault = isDefaultTemplate(tpl, idx);
             return (
               <div
                 key={tpl.id}
-                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-3 flex items-center justify-between gap-2"
+                className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] hover:border-[var(--tsm-primary)]/45 transition p-3 md:p-4 flex flex-col gap-3"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] flex items-center justify-center shrink-0">
-                    <Ruler className="w-4 h-4" />
+                <div className="flex items-start justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] flex items-center justify-center shrink-0">
+                      <Ruler className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs md:text-sm font-bold truncate" dir="auto">{tpl.name}</span>
+                        {isDefault && (
+                          <span className="px-1.5 py-0.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[9px] font-bold shrink-0">
+                            Default
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] md:text-[11px] text-[var(--tsm-on-surface-variant)] mt-0.5 tabular-nums">
+                        {count} input parameter{count === 1 ? '' : 's'}
+                      </div>
+                    </div>
                   </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-xs font-bold truncate" dir="auto">{tpl.name}</span>
-                      {isDefault && (
-                        <span className="px-1.5 py-0.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[9px] font-bold">
-                          Default
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[10px] text-[var(--tsm-on-surface-variant)] mt-0.5">
-                      {count} input parameter{count === 1 ? '' : 's'}
-                    </div>
+                  <div className="flex items-center gap-1 shrink-0 md:hidden">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingTpl(tpl);
+                        setEditTplName(tpl.name);
+                        resetFieldForm(false);
+                      }}
+                      aria-label={isSubUser ? 'View Template' : 'Edit Template'}
+                      className="w-8 h-8 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
+                    >
+                      {isSubUser ? <Eye className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
+                    </button>
+                    {!isSubUser && !isDefault && (
+                      <button
+                        type="button"
+                        onClick={() => setDelTpl(tpl)}
+                        aria-label="Delete Template"
+                        className="w-8 h-8 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
+
+                {/* Desktop/Tablet breakdown metrics */}
+                <div className="hidden md:grid grid-cols-2 gap-2 pt-2.5 border-t border-[var(--tsm-outline-variant)]">
+                  <div className="rounded-xl bg-[var(--tsm-primary-container)]/40 px-3 py-2">
+                    <div className="text-[10px] font-bold uppercase text-[var(--tsm-primary)]">Fitting Sizes</div>
+                    <div className="tsm-font-display text-lg font-bold tabular-nums leading-tight mt-0.5">{fittingCount}</div>
+                  </div>
+                  <div className="rounded-xl bg-[var(--tsm-tertiary-container)]/50 px-3 py-2">
+                    <div className="text-[10px] font-bold uppercase text-[var(--tsm-tertiary)]">Style Demands</div>
+                    <div className="tsm-font-display text-lg font-bold tabular-nums leading-tight mt-0.5">{demandCount}</div>
+                  </div>
+                </div>
+
+                <div className="hidden md:flex items-center justify-between gap-2 pt-1">
+                  <CompactButton
+                    variant="outlined"
+                    size="sm"
+                    className="flex-1"
                     onClick={() => {
                       setEditingTpl(tpl);
                       setEditTplName(tpl.name);
                       resetFieldForm(false);
                     }}
-                    aria-label={isSubUser ? 'View Template' : 'Edit Template'}
-                    className="w-8 h-8 rounded-full bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer"
                   >
                     {isSubUser ? <Eye className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
-                  </button>
+                    <span>{isSubUser ? 'View Fields' : 'Edit Template'}</span>
+                  </CompactButton>
                   {!isSubUser && !isDefault && (
                     <button
                       type="button"
                       onClick={() => setDelTpl(tpl)}
                       aria-label="Delete Template"
-                      className="w-8 h-8 rounded-full bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                      className="h-8 w-8 rounded-lg bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer hover:brightness-95 transition shrink-0"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -200,7 +265,29 @@ export const TemplatesPage: React.FC = () => {
         </div>
       )}
 
-      {/* Gold FAB "+ New Template" */}
+      {/* Tablet / Desktop Quick Guide Strip */}
+      <div className="hidden md:grid md:grid-cols-3 gap-3.5 pt-2">
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-primary)]">Fitting Sizes</div>
+          <p className="text-xs text-[var(--tsm-on-surface-variant)] mt-1 leading-relaxed">
+            Numeric or text body dimensions such as Length, Chest, Shoulder, and Sleeve measurements.
+          </p>
+        </div>
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-tertiary)]">Style Demands</div>
+          <p className="text-xs text-[var(--tsm-on-surface-variant)] mt-1 leading-relaxed">
+            Custom design choices like collar shape, cuff style, pocket count, and radio options.
+          </p>
+        </div>
+        <div className="rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] p-4">
+          <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--tsm-on-surface-variant)]">Sub-Inputs & Notes</div>
+          <p className="text-xs text-[var(--tsm-on-surface-variant)] mt-1 leading-relaxed">
+            Trigger nested follow-up fields conditionally when a customer chooses a specific option.
+          </p>
+        </div>
+      </div>
+
+      {/* Mobile-only Gold FAB "+ New Template" */}
       {!isSubUser && (
         <button
           type="button"
@@ -208,7 +295,7 @@ export const TemplatesPage: React.FC = () => {
             setTplName('');
             setNewTplOpen(true);
           }}
-          className="fixed bottom-20 right-4 lg:bottom-6 lg:right-6 z-30 h-11 px-4 rounded-2xl tsm-grad-gold shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
+          className="md:hidden fixed bottom-20 right-4 z-30 h-11 px-4 rounded-2xl tsm-grad-gold shadow-lg flex items-center gap-1.5 text-xs font-bold cursor-pointer hover:brightness-105 transition"
         >
           <Plus className="w-4 h-4" />
           <span>New Template</span>
