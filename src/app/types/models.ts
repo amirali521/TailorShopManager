@@ -50,6 +50,17 @@ export interface DirectoryOwner {
   email?: string;
 }
 
+export interface MatchedContact {
+  appUserId: string;
+  name: string;
+  phone: string;
+  normalizedPhone: string;
+  proprietorName: string;
+  isAppUser: boolean;
+  syncedFromDevice: boolean;
+  updatedAt: number;
+}
+
 export interface AppNotification {
   id: string;
   senderId: string;

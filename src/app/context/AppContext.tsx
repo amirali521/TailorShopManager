@@ -12,7 +12,6 @@ import type {
   B2bLink,
   Customer,
   CustomerMeasurement,
-  DirectoryOwner,
   Employee,
   EmployeePaymentRecord,
   EmployeeWorkRecord,
@@ -20,6 +19,7 @@ import type {
   HelperLink,
   InventoryItem,
   LedgerRecord,
+  MatchedContact,
   MeasurementField,
   MeasurementValue,
   OrderRecord,
@@ -95,7 +95,7 @@ interface AppContextValue {
   helperInvitesReceived: HelperInvite[];
   blockedUids: Set<string>;
   blockedByUids: Set<string>;
-  directory: DirectoryOwner[];
+  matchedContacts: MatchedContact[];
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -173,7 +173,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [helperInvitesReceived, setHelperInvitesReceived] = useState<HelperInvite[]>([]);
   const [blockedUids, setBlockedUids] = useState<Set<string>>(new Set());
   const [blockedByUids, setBlockedByUids] = useState<Set<string>>(new Set());
-  const [directory, setDirectory] = useState<DirectoryOwner[]>([]);
+  const [matchedContacts, setMatchedContacts] = useState<MatchedContact[]>([]);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -263,7 +263,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setHelperInvitesReceived([]);
         setBlockedUids(new Set());
         setBlockedByUids(new Set());
-        setDirectory([]);
+        setMatchedContacts([]);
       }
     });
     return () => unsub();
@@ -278,9 +278,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ? normalizePermission(helperLink?.b2bPermission)
     : 'ADD_AND_EDIT';
 
-  // User-level listeners (profile, branding, helper_links, notifications, blocks, directory, invites)
+  // User-level listeners (profile, branding, helper_links, notifications, blocks, matched_contacts, invites)
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setMatchedContacts([]);
+      return;
+    }
     const uid = user.uid;
     const unsubs: Array<() => void> = [];
 
@@ -338,14 +341,31 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     unsubs.push(
-      onSnapshot(collection(db, 'global_owners_directory'), (snap) => {
-        const list: DirectoryOwner[] = [];
-        snap.forEach((d) => {
-          if (d.id === uid) return;
-          list.push({ uid: d.id, ...(d.data() as Omit<DirectoryOwner, 'uid'>) });
-        });
-        setDirectory(list);
-      }, () => {})
+      onSnapshot(
+        collection(db, 'users', uid, 'matched_contacts'),
+        (snap) => {
+          const list: MatchedContact[] = [];
+          snap.forEach((d) => {
+            const raw = d.data() as Partial<MatchedContact>;
+            const appUserId = (raw.appUserId || d.id || '').trim();
+            if (!appUserId || appUserId === uid) return;
+            list.push({
+              appUserId,
+              name: typeof raw.name === 'string' ? raw.name : '',
+              phone: typeof raw.phone === 'string' ? raw.phone : '',
+              normalizedPhone: typeof raw.normalizedPhone === 'string' ? raw.normalizedPhone : '',
+              proprietorName: typeof raw.proprietorName === 'string' ? raw.proprietorName : '',
+              isAppUser: raw.isAppUser !== false,
+              syncedFromDevice: Boolean(raw.syncedFromDevice),
+              updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
+            });
+          });
+          setMatchedContacts(list);
+        },
+        () => {
+          setMatchedContacts([]);
+        }
+      )
     );
 
     unsubs.push(
@@ -388,7 +408,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }, () => {})
     );
 
-    return () => unsubs.forEach((fn) => fn());
+    return () => {
+      unsubs.forEach((fn) => fn());
+      setMatchedContacts([]);
+    };
   }, [user]);
 
   // Shop-scoped listeners (activeOwnerId)
@@ -616,7 +639,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     helperInvitesReceived,
     blockedUids,
     blockedByUids,
-    directory,
+    matchedContacts,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

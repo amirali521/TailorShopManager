@@ -36,10 +36,11 @@ import {
   declineHelperInvite,
   sendHelperInvite,
 } from '../services/helperService';
+import { fetchDirectoryOwner } from '../services/authService';
 import type {
   AccessPermission,
   ChatMessage,
-  DirectoryOwner,
+  MatchedContact,
 } from '../types/models';
 import { getPairId, permissionLabel } from '../types/models';
 import {
@@ -59,7 +60,7 @@ export const ChatsPage: React.FC = () => {
     helperLink,
     ownerShopName,
     ownerDisplayName,
-    directory,
+    matchedContacts,
     customers,
     customerMeasurements,
     measurementValues,
@@ -75,7 +76,8 @@ export const ChatsPage: React.FC = () => {
 
   const [filter, setFilter] = useState<'ALL' | 'HELPER' | 'B2B' | 'PARTNER'>('ALL');
   const [search, setSearch] = useState('');
-  const [activePartner, setActivePartner] = useState<DirectoryOwner | null>(null);
+  const [activePartner, setActivePartner] = useState<MatchedContact | null>(null);
+  const [activePartnerEmail, setActivePartnerEmail] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
@@ -102,24 +104,67 @@ export const ChatsPage: React.FC = () => {
     return s;
   }, [b2bLinks, user?.uid]);
 
+  const partnerDisplayName = (c: MatchedContact) => {
+    const savedName = (c.name || '').trim();
+    const prop = (c.proprietorName || '').trim();
+    if (savedName && prop) return `${savedName} (${prop})`;
+    return savedName || prop || c.phone || 'Tailor Partner';
+  };
+
   const counts = useMemo(() => {
-    const all = directory.length;
-    const h = directory.filter((d) => helperUidSet.has(d.uid)).length;
-    const b = directory.filter((d) => b2bUidSet.has(d.uid)).length;
+    const all = matchedContacts.length;
+    const h = matchedContacts.filter((c) => helperUidSet.has(c.appUserId)).length;
+    const b = matchedContacts.filter((c) => b2bUidSet.has(c.appUserId)).length;
     return { all, h, b };
-  }, [directory, helperUidSet, b2bUidSet]);
+  }, [matchedContacts, helperUidSet, b2bUidSet]);
 
   const filteredContacts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return directory.filter((d) => {
-      if (filter === 'HELPER' && !helperUidSet.has(d.uid)) return false;
-      if (filter === 'B2B' && !b2bUidSet.has(d.uid)) return false;
-      if (filter === 'PARTNER' && (helperUidSet.has(d.uid) || b2bUidSet.has(d.uid))) return false;
-      if (!q) return true;
-      const hay = `${d.shopName || ''} ${d.ownerName || ''} ${d.personalName || ''} ${d.phone || ''} ${d.personalPhone || ''} ${d.email || ''}`.toLowerCase();
-      return hay.includes(q);
+    const rank = (c: MatchedContact) => {
+      if (helperUidSet.has(c.appUserId)) return 0;
+      if (b2bUidSet.has(c.appUserId)) return 1;
+      return 2;
+    };
+    return matchedContacts
+      .filter((c) => {
+        if (filter === 'HELPER' && !helperUidSet.has(c.appUserId)) return false;
+        if (filter === 'B2B' && !b2bUidSet.has(c.appUserId)) return false;
+        if (filter === 'PARTNER' && (helperUidSet.has(c.appUserId) || b2bUidSet.has(c.appUserId))) return false;
+        if (!q) return true;
+        const hay = `${c.name || ''} ${c.proprietorName || ''} ${c.phone || ''} ${c.normalizedPhone || ''}`.toLowerCase();
+        return hay.includes(q);
+      })
+      .sort((a, b) => {
+        const ra = rank(a);
+        const rb = rank(b);
+        if (ra !== rb) return ra - rb;
+        return partnerDisplayName(a).localeCompare(partnerDisplayName(b));
+      });
+  }, [matchedContacts, filter, search, helperUidSet, b2bUidSet]);
+
+  // Clear active chat state on sign-out
+  useEffect(() => {
+    if (!user) {
+      setActivePartner(null);
+      setActivePartnerEmail('');
+      setMessages([]);
+    }
+  }, [user]);
+
+  // Single-doc lookup for active partner email (never scans the full directory)
+  useEffect(() => {
+    let cancelled = false;
+    setActivePartnerEmail('');
+    if (!user || !activePartner) return;
+    void fetchDirectoryOwner(activePartner.appUserId).then((profile) => {
+      if (!cancelled && profile?.email) {
+        setActivePartnerEmail(profile.email);
+      }
     });
-  }, [directory, filter, search, helperUidSet, b2bUidSet]);
+    return () => {
+      cancelled = true;
+    };
+  }, [user, activePartner]);
 
   // Listen to active chat messages
   useEffect(() => {
@@ -127,7 +172,7 @@ export const ChatsPage: React.FC = () => {
       setMessages([]);
       return;
     }
-    const chatId = getPairId(user.uid, activePartner.uid);
+    const chatId = getPairId(user.uid, activePartner.appUserId);
     const unsub = onSnapshot(collection(db, 'chats', chatId, 'messages'), (snap) => {
       const list: ChatMessage[] = [];
       snap.forEach((d) => list.push({ id: d.id, ...(d.data() as Omit<ChatMessage, 'id'>) }));
@@ -137,13 +182,6 @@ export const ChatsPage: React.FC = () => {
     return () => unsub();
   }, [user, activePartner]);
 
-  const partnerDisplayName = (d: DirectoryOwner) => {
-    const shop = (d.shopName || '').trim();
-    const person = (d.ownerName || d.personalName || '').trim();
-    if (shop && person && shop !== person) return `${shop} (${person})`;
-    return shop || person || d.email || 'Tailor Partner';
-  };
-
   const handleSendText = async () => {
     if (!user || !activePartner || !draft.trim() || sending) return;
     setSending(true);
@@ -151,7 +189,7 @@ export const ChatsPage: React.FC = () => {
       await sendChatTextMessage({
         senderId: user.uid,
         senderName: ownerShopName || ownerDisplayName || user.displayName || 'Tailor',
-        receiverId: activePartner.uid,
+        receiverId: activePartner.appUserId,
         content: draft,
       });
       setDraft('');
@@ -160,16 +198,16 @@ export const ChatsPage: React.FC = () => {
     }
   };
 
-  const isPartnerHelper = activePartner ? helperUidSet.has(activePartner.uid) : false;
-  const isPartnerB2b = activePartner ? b2bUidSet.has(activePartner.uid) : false;
-  const isPartnerBlocked = activePartner ? blockedUids.has(activePartner.uid) : false;
+  const isPartnerHelper = activePartner ? helperUidSet.has(activePartner.appUserId) : false;
+  const isPartnerB2b = activePartner ? b2bUidSet.has(activePartner.appUserId) : false;
+  const isPartnerBlocked = activePartner ? blockedUids.has(activePartner.appUserId) : false;
 
   const pendingB2bWithActive = activePartner
     ? [...b2bInvitesSent, ...b2bInvitesReceived].find(
         (i) =>
           i.status === 'PENDING' &&
-          ((i.requesterId === user?.uid && i.targetId === activePartner.uid) ||
-            (i.requesterId === activePartner.uid && i.targetId === user?.uid))
+          ((i.requesterId === user?.uid && i.targetId === activePartner.appUserId) ||
+            (i.requesterId === activePartner.appUserId && i.targetId === user?.uid))
       )
     : undefined;
 
@@ -177,12 +215,12 @@ export const ChatsPage: React.FC = () => {
     ? [...helperInvitesSent, ...helperInvitesReceived].find(
         (i) =>
           i.status === 'PENDING' &&
-          ((i.ownerId === user?.uid && i.helperUid === activePartner.uid) ||
-            (i.ownerId === activePartner.uid && i.helperUid === user?.uid))
+          ((i.ownerId === user?.uid && i.helperUid === activePartner.appUserId) ||
+            (i.ownerId === activePartner.appUserId && i.helperUid === user?.uid))
       )
     : undefined;
 
-  const renderChatThread = (partner: DirectoryOwner, embedded: boolean) => {
+  const renderChatThread = (partner: MatchedContact, embedded: boolean) => {
     if (!user) return null;
     return (
       <div
@@ -248,7 +286,7 @@ export const ChatsPage: React.FC = () => {
                   requesterId: user.uid,
                   requesterName: ownerDisplayName || user.displayName || 'Tailor',
                   requesterShopName: ownerShopName,
-                  targetId: partner.uid,
+                  targetId: partner.appUserId,
                   targetName: partnerDisplayName(partner),
                   isSubUser,
                   activeHelperUids: Array.from(helperUidSet),
@@ -275,8 +313,8 @@ export const ChatsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              if (isPartnerBlocked) void unblockUser(user.uid, partner.uid).then(() => showToast('Unblocked'));
-              else void blockUser(user.uid, partner.uid).then(() => showToast('Blocked'));
+              if (isPartnerBlocked) void unblockUser(user.uid, partner.appUserId).then(() => showToast('Unblocked'));
+              else void blockUser(user.uid, partner.appUserId).then(() => showToast('Blocked'));
             }}
             className="inline-flex items-center gap-1 whitespace-nowrap text-[var(--tsm-on-surface)] cursor-pointer"
           >
@@ -303,7 +341,7 @@ export const ChatsPage: React.FC = () => {
           ) : (
             messages.map((msg) => {
               const mine = msg.senderId === user.uid;
-              const chatId = getPairId(user.uid, partner.uid);
+              const chatId = getPairId(user.uid, partner.appUserId);
 
               if (msg.type === 'b2b_request') {
                 const inv = [...b2bInvitesSent, ...b2bInvitesReceived].find(
@@ -611,7 +649,7 @@ export const ChatsPage: React.FC = () => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search name, shop, phone or email..."
+              placeholder="Search saved contacts by name, shop or phone..."
               className="w-full h-9 pl-8 pr-3 rounded-xl border border-[var(--tsm-outline-variant)] bg-[var(--tsm-bg)] md:bg-[var(--tsm-bg)] text-xs focus:outline-none focus:border-[var(--tsm-primary)]"
             />
           </div>
@@ -625,23 +663,29 @@ export const ChatsPage: React.FC = () => {
           </div>
 
           <div className="md:flex-1 md:overflow-y-auto md:pr-0.5 space-y-2">
-            {filteredContacts.length === 0 ? (
+            {matchedContacts.length === 0 ? (
+              <EmptyState
+                icon={<UserPlus className="w-5 h-5" />}
+                title="No Synced Contacts"
+                subtitle="No synced chat contacts yet. Open the Android app, go to Chats, and tap Scan to sync your saved contacts."
+              />
+            ) : filteredContacts.length === 0 ? (
               <EmptyState
                 icon={<UserPlus className="w-5 h-5" />}
                 title="No Partners Found"
-                subtitle="None of your saved contacts are registered in the app yet."
+                subtitle="No synced contacts match your current filter or search."
               />
             ) : (
-              filteredContacts.map((d) => {
-                const dName = partnerDisplayName(d);
-                const isB2b = b2bUidSet.has(d.uid);
-                const isHelper = helperUidSet.has(d.uid);
-                const blocked = blockedUids.has(d.uid);
-                const selected = activePartner?.uid === d.uid;
+              filteredContacts.map((c) => {
+                const dName = partnerDisplayName(c);
+                const isB2b = b2bUidSet.has(c.appUserId);
+                const isHelper = helperUidSet.has(c.appUserId);
+                const blocked = blockedUids.has(c.appUserId);
+                const selected = activePartner?.appUserId === c.appUserId;
                 return (
                   <div
-                    key={d.uid}
-                    onClick={() => setActivePartner(d)}
+                    key={c.appUserId}
+                    onClick={() => setActivePartner(c)}
                     className={`rounded-xl border p-2.5 flex items-center justify-between gap-2 cursor-pointer transition ${
                       selected
                         ? 'border-[var(--tsm-primary)] bg-[var(--tsm-primary-container)]/35'
@@ -667,12 +711,12 @@ export const ChatsPage: React.FC = () => {
                           )}
                         </div>
                         <div className="text-[10px] text-[var(--tsm-on-surface-variant)] truncate">
-                          {d.phone || d.personalPhone || d.email || 'Registered Tailor'}
+                          {c.phone || 'Synced Contact'}
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 md:hidden" onClick={(e) => e.stopPropagation()}>
-                      <CompactButton variant="gold" size="xs" onClick={() => setActivePartner(d)}>
+                      <CompactButton variant="gold" size="xs" onClick={() => setActivePartner(c)}>
                         Chat
                       </CompactButton>
                       <CompactButton
@@ -681,8 +725,8 @@ export const ChatsPage: React.FC = () => {
                         className="border-[var(--tsm-error)]/40 text-[var(--tsm-error)]"
                         onClick={() => {
                           if (!user) return;
-                          if (blocked) void unblockUser(user.uid, d.uid).then(() => showToast('User unblocked'));
-                          else void blockUser(user.uid, d.uid).then(() => showToast('User blocked'));
+                          if (blocked) void unblockUser(user.uid, c.appUserId).then(() => showToast('User unblocked'));
+                          else void blockUser(user.uid, c.appUserId).then(() => showToast('User blocked'));
                         }}
                       >
                         {blocked ? 'Unblock' : 'Block'}
@@ -739,7 +783,7 @@ export const ChatsPage: React.FC = () => {
               await sendSharedCustomersMessage({
                 senderId: user.uid,
                 senderName: ownerShopName || ownerDisplayName || user.displayName || 'Tailor',
-                receiverId: activePartner.uid,
+                receiverId: activePartner.appUserId,
                 bundles,
               });
               showToast(`${bundles.length} customer sizing card${bundles.length === 1 ? '' : 's'} sent!`);
@@ -776,8 +820,8 @@ export const ChatsPage: React.FC = () => {
                     ownerName: ownerDisplayName || user.displayName || 'Owner',
                     ownerEmail: user.email || '',
                     ownerShopName,
-                    helperUid: activePartner.uid,
-                    helperEmail: activePartner.email || '',
+                    helperUid: activePartner.appUserId,
+                    helperEmail: activePartnerEmail,
                     helperName: partnerDisplayName(activePartner),
                     wagePermission: invWagePerm,
                     b2bPermission: invB2bPerm,
@@ -858,7 +902,7 @@ export const ChatsPage: React.FC = () => {
                   await submitUserReport({
                     reporterId: user.uid,
                     reporterName: ownerDisplayName || user.displayName || 'User',
-                    reportedUserId: activePartner.uid,
+                    reportedUserId: activePartner.appUserId,
                     reportedUserName: partnerDisplayName(activePartner),
                     reason: reportReason,
                     description: reportDesc,

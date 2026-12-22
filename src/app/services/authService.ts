@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, updateDoc, collection, getDocs } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db, googleProvider, signInWithPopup, signOut } from '../firebase/config';
 import {
   cleanShopValue,
@@ -139,15 +139,15 @@ export async function fetchPartnerProfile(uid: string, fallbackName = 'Partner S
   return { uid, shopName, proprietorName, phone, address };
 }
 
-export async function searchDirectoryOwners(term: string, excludeUid: string): Promise<DirectoryOwner[]> {
-  const q = term.trim().toLowerCase();
-  const snap = await getDocs(collection(db, 'global_owners_directory'));
-  const results: DirectoryOwner[] = [];
-  snap.forEach((docSnap) => {
-    if (docSnap.id === excludeUid) return;
-    const d = docSnap.data() as Partial<DirectoryOwner>;
-    const row: DirectoryOwner = {
-      uid: docSnap.id,
+export async function fetchDirectoryOwner(uid: string): Promise<DirectoryOwner | null> {
+  const cleanUid = uid.trim();
+  if (!cleanUid) return null;
+  try {
+    const snap = await getDoc(doc(db, 'global_owners_directory', cleanUid));
+    if (!snap.exists()) return null;
+    const d = snap.data() as Partial<DirectoryOwner>;
+    return {
+      uid: snap.id,
       shopName: cleanShopValue(d.shopName, PLACEHOLDER_SHOP_NAMES),
       ownerName: d.ownerName || '',
       personalName: d.personalName || '',
@@ -157,24 +157,9 @@ export async function searchDirectoryOwners(term: string, excludeUid: string): P
       personalAddress: d.personalAddress || '',
       email: d.email || '',
     };
-    if (!q) {
-      results.push(row);
-      return;
-    }
-    const hay = [
-      row.shopName,
-      row.ownerName,
-      row.personalName,
-      row.phone,
-      row.personalPhone,
-      row.address,
-      row.email,
-    ]
-      .join(' ')
-      .toLowerCase();
-    if (hay.includes(q)) results.push(row);
-  });
-  return results;
+  } catch {
+    return null;
+  }
 }
 
 export function getDisplayShopOrName(profile: Partial<UserProfile> | null | undefined): string {
