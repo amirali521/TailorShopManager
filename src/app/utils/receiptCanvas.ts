@@ -304,7 +304,7 @@ function measureBronzeHeader(
   showDefaultProp = true
 ): BronzeHeaderLayout {
   const shopTitle = (shopName || 'TAILOR WORKSPACE').trim().toUpperCase();
-  const titleSize = fitShopTitleSize(ctx, shopTitle, contentWidth - 40, 66, 38);
+  const titleSize = fitShopTitleSize(ctx, shopTitle, contentWidth - 30, 82, 42);
   ctx.font = font(titleSize, '700', true);
   const titleLines = wrapText(ctx, shopTitle, contentWidth - 20);
 
@@ -316,17 +316,17 @@ function measureBronzeHeader(
       ? `Proprietor: ${propRaw.toUpperCase()}`
       : '';
 
-  ctx.font = font(24, '400');
-  const addrLines = shopAddress.trim() ? wrapText(ctx, `Address: ${shopAddress.trim()}`, contentWidth - 60) : [];
+  ctx.font = font(29, '400');
+  const addrLines = shopAddress.trim() ? wrapText(ctx, `Address: ${shopAddress.trim()}`, contentWidth - 36) : [];
   const phoneLine = shopPhone.trim() ? `Phone: ${shopPhone.trim()}` : '';
 
-  let h = 28; // top gap inside header
+  let h = 26;
   h += titleLines.length * (titleSize * 1.12) + 16;
-  h += 44 + 20; // badge pill + gap
-  if (propLine) h += 34;
-  if (addrLines.length > 0) h += addrLines.length * 32 + 4;
-  if (phoneLine) h += 32;
-  h += 22; // bottom padding before divider line
+  h += 54 + 22; // badge pill + gap
+  if (propLine) h += 42;
+  if (addrLines.length > 0) h += addrLines.length * 38 + 6;
+  if (phoneLine) h += 38;
+  h += 24; // bottom padding before divider line
   return { shopTitle, titleSize, titleLines, propLine, addrLines, phoneLine, headerHeight: h };
 }
 
@@ -339,13 +339,13 @@ function drawBronzeHeader(
   badgeText: string,
   badgeTone: 'gold' | 'green' = 'gold'
 ): number {
-  const topRibbonH = 16;
+  const topRibbonH = 18;
   ctx.fillStyle = '#F9F4E8';
   ctx.fillRect(cardMargin, cardMargin, width - cardMargin * 2, topRibbonH + layout.headerHeight);
   ctx.fillStyle = '#8B6B3F';
   ctx.fillRect(cardMargin, cardMargin, width - cardMargin * 2, topRibbonH);
 
-  let y = cardMargin + topRibbonH + 28;
+  let y = cardMargin + topRibbonH + 26;
   ctx.font = font(layout.titleSize, '700', true);
   ctx.fillStyle = '#7A592B';
   ctx.textAlign = 'center';
@@ -362,15 +362,15 @@ function drawBronzeHeader(
     badgeText,
     width / 2,
     y,
-    font(22, '700'),
+    font(27, '800'),
     isGreen ? '#E8F5E9' : '#EFE4CC',
     isGreen ? '#81C784' : '#C5A467',
     isGreen ? '#15803D' : '#6D5029',
-    28,
-    42,
-    2
+    34,
+    54,
+    2.5
   );
-  y += 42 + 22;
+  y += 54 + 22;
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
@@ -378,37 +378,37 @@ function drawBronzeHeader(
     const colonIdx = layout.propLine.indexOf(':');
     const lbl = layout.propLine.slice(0, colonIdx + 1) + ' ';
     const val = layout.propLine.slice(colonIdx + 2);
-    ctx.font = font(24, '400');
+    ctx.font = font(30, '400');
     const lw = ctx.measureText(lbl).width;
-    ctx.font = font(24, '700');
+    ctx.font = font(30, '700');
     const vw = ctx.measureText(val).width;
     let sx = width / 2 - (lw + vw) / 2;
     ctx.textAlign = 'left';
-    ctx.font = font(24, '400');
+    ctx.font = font(30, '400');
     ctx.fillStyle = '#4E473D';
-    ctx.fillText(lbl, sx, y + 22);
+    ctx.fillText(lbl, sx, y + 28);
     sx += lw;
-    ctx.font = font(24, '700');
+    ctx.font = font(30, '700');
     ctx.fillStyle = '#1B1A18';
-    ctx.fillText(val, sx, y + 22);
-    y += 34;
+    ctx.fillText(val, sx, y + 28);
+    y += 42;
   }
   if (layout.addrLines.length > 0) {
     ctx.textAlign = 'center';
-    ctx.font = font(23, '400');
+    ctx.font = font(29, '400');
     ctx.fillStyle = '#4E473D';
     for (const ln of layout.addrLines) {
-      ctx.fillText(ln, width / 2, y + 22);
-      y += 32;
+      ctx.fillText(ln, width / 2, y + 28);
+      y += 38;
     }
-    y += 4;
+    y += 6;
   }
   if (layout.phoneLine) {
     ctx.textAlign = 'center';
-    ctx.font = font(23, '400');
+    ctx.font = font(29, '400');
     ctx.fillStyle = '#4E473D';
-    ctx.fillText(layout.phoneLine, width / 2, y + 22);
-    y += 32;
+    ctx.fillText(layout.phoneLine, width / 2, y + 28);
+    y += 38;
   }
   y += 14;
 
@@ -430,8 +430,8 @@ function renderSizingTicket(
   proprietorFallback: string
 ): HTMLCanvasElement {
   const width = 1080;
-  const cardMargin = 20;
-  const contentMargin = 54;
+  const cardMargin = 14;
+  const contentMargin = 32;
   const contentWidth = width - contentMargin * 2;
   const probe = makeCanvas(width, 200).ctx;
 
@@ -439,21 +439,21 @@ function renderSizingTicket(
   const header = measureBronzeHeader(probe, contentWidth, p.shopName, prop, p.shopAddress, p.shopPhone, false);
 
   // Meta Box (Left: Name, Phone, Address; Right: Card, Template, Date)
-  const metaPadH = 26;
+  const metaPadH = 22;
   const metaPadV = 22;
-  const metaGap = 28;
+  const metaGap = 22;
   const metaInnerW = contentWidth - metaPadH * 2;
-  const metaLeftW = Math.floor(metaInnerW * 0.50);
+  const metaLeftW = Math.floor(metaInnerW * 0.48);
   const metaRightW = metaInnerW - metaGap - metaLeftW;
-  const lblFont = font(23, '700');
-  const valFont = font(24, '700');
-  const valNormFont = font(23, '500');
-  const metaLineH = 34;
+  const lblFont = font(29, '700');
+  const valFont = font(30, '700');
+  const valNormFont = font(29, '500');
+  const metaLineH = 42;
 
   const leftBlocks: Array<{ rows: Array<Array<{ text: string; isLabel: boolean }>>; vFont: string }> = [
     {
-      rows: measureLabelValue(probe, 'Name', (p.customer.name || 'GENERAL CUSTOMER').toUpperCase(), lblFont, font(25, '800'), metaLeftW),
-      vFont: font(25, '800'),
+      rows: measureLabelValue(probe, 'Name', (p.customer.name || 'GENERAL CUSTOMER').toUpperCase(), lblFont, font(32, '800'), metaLeftW),
+      vFont: font(32, '800'),
     },
   ];
   if (p.customer.phone?.trim()) {
@@ -485,8 +485,8 @@ function renderSizingTicket(
     });
   }
   rightBlocks.push({
-    rows: measureLabelValue(probe, 'Date', fmtSlashDateTime(p.measurement.date), lblFont, font(22, '700'), metaRightW),
-    vFont: font(22, '700'),
+    rows: measureLabelValue(probe, 'Date', fmtSlashDateTime(p.measurement.date), lblFont, font(27, '700'), metaRightW),
+    vFont: font(27, '700'),
     vColor: '#1B1A18',
   });
 
@@ -508,46 +508,46 @@ function renderSizingTicket(
     .filter((r) => r.value);
 
   const twoCols = meas.length > 0 && demands.length > 0;
-  const gridPadH = 26;
-  const gridPadV = 22;
-  const colGap = 36;
+  const gridPadH = 20;
+  const gridPadV = 24;
+  const colGap = 28;
   const colInnerW = twoCols ? Math.floor((contentWidth - gridPadH * 2 - colGap) / 2) : contentWidth - gridPadH * 2;
-  const rowFont = font(23, '500');
-  const rowValFont = font(24, '700');
-  const rowHeight = 42;
-  const colHeaderH = 44;
+  const rowFont = font(34, '500');
+  const rowValFont = font(36, '700');
+  const rowHeight = 62;
+  const colHeaderH = 58;
 
   const rowCountMax = twoCols ? Math.max(meas.length, demands.length) : Math.max(1, meas.length + demands.length);
   const gridH = gridPadV * 2 + colHeaderH + rowCountMax * rowHeight;
 
   // Additional Notes
   const globalNote = p.values.find((v) => !v.isDeleted && v.fieldId === GLOBAL_NOTES_FIELD_ID)?.value?.trim() || '';
-  probe.font = font(23, '400');
+  probe.font = font(32, '400');
   const noteLines = globalNote ? wrapText(probe, globalNote, contentWidth - 48) : [];
-  const noteBoxH = globalNote ? 20 + 28 + 8 + noteLines.length * 32 + 20 : 0;
+  const noteBoxH = globalNote ? 22 + 34 + 10 + noteLines.length * 42 + 22 : 0;
 
   // Footer
   const footerLeftW = Math.floor(contentWidth * 0.62);
-  probe.font = font(18, '400');
+  probe.font = font(24, '400');
   const disclaimerLines = wrapText(
     probe,
     'These master specs are registered under tailor custody. For subsequent altering, refer to the original copy.',
     footerLeftW
   );
-  const footerH = Math.max(82, 26 + disclaimerLines.length * 24 + 12);
+  const footerH = Math.max(106, 36 + disclaimerLines.length * 32 + 12);
 
   const totalH =
     cardMargin +
-    16 +
+    18 +
     header.headerHeight +
     24 +
     metaBoxH +
     24 +
     gridH +
-    (noteBoxH > 0 ? 20 + noteBoxH : 0) +
+    (noteBoxH > 0 ? 22 + noteBoxH : 0) +
     26 +
     footerH +
-    28 +
+    32 +
     cardMargin;
 
   const { canvas, ctx } = makeCanvas(width, totalH);
@@ -621,39 +621,53 @@ function renderSizingTicket(
       hx += 25;
     }
 
-    ctx.font = font(19, '800');
+    ctx.font = font(26, '800');
     ctx.fillStyle = accentHex;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(title, hx, topY + 19);
+    ctx.fillText(title, hx, topY + 22);
 
-    const lineY = topY + 32;
+    const lineY = topY + 40;
     ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(startX, lineY);
     ctx.lineTo(startX + colW, lineY);
     ctx.stroke();
 
-    // Measure dot width once
-    ctx.font = font(21, '400');
+    // Measure dot width once and anchor values compactly (~half the original gap)
+    ctx.font = font(28, '400');
     const oneDotW = Math.max(2, ctx.measureText('.').width);
+
+    let maxValW = 0;
+    let maxLblW = 0;
+    for (const row of rows) {
+      ctx.font = rowValFont;
+      maxValW = Math.max(maxValW, ctx.measureText(row.value).width);
+      ctx.font = rowFont;
+      maxLblW = Math.max(maxLblW, ctx.measureText(row.label).width);
+    }
+    const maxAllowedLabel = Math.max(80, colW - maxValW - 44);
+    const clampedMaxLbl = Math.min(maxLblW, maxAllowedLabel);
+    const compactGap = 48;
+    const rowSpanW = twoCols
+      ? Math.min(colW, Math.max(clampedMaxLbl + compactGap + maxValW, colW * 0.78))
+      : Math.min(colW, Math.max(clampedMaxLbl + compactGap + maxValW, colW * 0.58));
+    const valRightX = startX + rowSpanW;
 
     let cy = topY + colHeaderH;
     rows.forEach((row, idx) => {
-      const baseY = cy + 28;
-      // Right-aligned value (exact match to Android Screenshot cb0dff93)
+      const baseY = cy + 40;
       ctx.font = rowValFont;
       ctx.fillStyle = '#1B1A18';
       ctx.textAlign = 'right';
-      ctx.fillText(row.value, startX + colW, baseY);
+      ctx.fillText(row.value, valRightX, baseY);
       const valW = ctx.measureText(row.value).width;
 
-      // Left-aligned label (truncated softly if needed so dots always show)
       ctx.font = rowFont;
       ctx.fillStyle = '#3D3A37';
       ctx.textAlign = 'left';
-      const maxLabelW = Math.max(60, colW - valW - 42);
+      const maxLabelW = Math.max(70, rowSpanW - valW - 36);
       let labelText = row.label;
       if (ctx.measureText(labelText).width > maxLabelW) {
         while (labelText.length > 1 && ctx.measureText(labelText + '…').width > maxLabelW) {
@@ -664,12 +678,11 @@ function renderSizingTicket(
       ctx.fillText(labelText, startX, baseY);
       const lblW = ctx.measureText(labelText).width;
 
-      // Crisp dotted leader spanning the full gap between label and value
-      const dotsStart = startX + lblW + 8;
-      const dotsEnd = startX + colW - valW - 10;
+      const dotsStart = startX + lblW + 10;
+      const dotsEnd = valRightX - valW - 12;
       const avail = dotsEnd - dotsStart;
       if (avail > oneDotW * 2) {
-        ctx.font = font(21, '400');
+        ctx.font = font(28, '400');
         ctx.fillStyle = '#9C8F78';
         ctx.textAlign = 'left';
         const dotCount = Math.max(2, Math.floor(avail / oneDotW));
@@ -679,7 +692,7 @@ function renderSizingTicket(
       cy += rowHeight;
       if (idx < rows.length - 1) {
         ctx.strokeStyle = '#E5DAC2';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(startX, cy);
         ctx.lineTo(startX + colW, cy);
@@ -713,18 +726,18 @@ function renderSizingTicket(
 
   // Additional Notes
   if (noteBoxH > 0) {
-    y += 20;
+    y += 22;
     drawRoundRect(ctx, contentMargin, y, contentWidth, noteBoxH, 14, '#FAF6EC', '#DFD5C0', 2);
-    ctx.font = font(18, '800');
+    ctx.font = font(25, '800');
     ctx.fillStyle = '#8B6B3F';
     ctx.textAlign = 'left';
-    ctx.fillText('ADDITIONAL NOTES', contentMargin + 24, y + 36);
-    ctx.font = font(23, '400');
+    ctx.fillText('ADDITIONAL NOTES', contentMargin + 24, y + 44);
+    ctx.font = font(32, '400');
     ctx.fillStyle = '#1B1A18';
-    let ny = y + 72;
+    let ny = y + 92;
     for (const ln of noteLines) {
       ctx.fillText(ln, contentMargin + 24, ny);
-      ny += 32;
+      ny += 42;
     }
     y += noteBoxH;
   }
@@ -733,40 +746,40 @@ function renderSizingTicket(
   y += 26;
   ctx.save();
   ctx.strokeStyle = '#C5A467';
-  ctx.lineWidth = 2;
-  ctx.setLineDash([6, 6]);
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([7, 7]);
   ctx.beginPath();
   ctx.moveTo(contentMargin, y);
   ctx.lineTo(width - contentMargin, y);
   ctx.stroke();
   ctx.restore();
 
-  y += 20;
-  ctx.font = font(18, '800');
+  y += 22;
+  ctx.font = font(24, '800');
   ctx.fillStyle = '#7A592B';
   ctx.textAlign = 'left';
-  ctx.fillText('TICKET POLICY & DISCLAIMER', contentMargin, y + 18);
-  ctx.font = font(18, '400');
+  ctx.fillText('TICKET POLICY & DISCLAIMER', contentMargin, y + 24);
+  ctx.font = font(24, '400');
   ctx.fillStyle = '#5E584E';
-  let dy = y + 44;
+  let dy = y + 58;
   for (const ln of disclaimerLines) {
     ctx.fillText(ln, contentMargin, dy);
-    dy += 24;
+    dy += 32;
   }
 
-  const sigW = 240;
+  const sigW = 280;
   const sigRight = width - contentMargin;
-  const sigLineY = y + 48;
+  const sigLineY = y + 62;
   ctx.strokeStyle = '#726B5F';
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(sigRight - sigW, sigLineY);
   ctx.lineTo(sigRight, sigLineY);
   ctx.stroke();
-  ctx.font = font(18, '700');
+  ctx.font = font(24, '700');
   ctx.fillStyle = '#4E473D';
   ctx.textAlign = 'center';
-  ctx.fillText('Master Signature', sigRight - sigW / 2, sigLineY + 24);
+  ctx.fillText('Master Signature', sigRight - sigW / 2, sigLineY + 30);
 
   ctx.restore();
   drawRoundRect(ctx, cardX, cardY, cardW, cardH, 24, undefined, '#D5C5A5', 3);
@@ -806,25 +819,25 @@ function renderBronzeLedgerReceipt(
   }
 ): HTMLCanvasElement {
   const width = 1080;
-  const cardMargin = 20;
-  const contentMargin = 54;
+  const cardMargin = 14;
+  const contentMargin = 32;
   const contentWidth = width - contentMargin * 2;
   const probe = makeCanvas(width, 200).ctx;
 
   const header = measureBronzeHeader(probe, contentWidth, opts.shopName, opts.proprietorName, opts.shopAddress, opts.shopPhone, false);
 
   // Meta Box
-  const metaPadH = 26;
+  const metaPadH = 22;
   const metaPadV = 22;
   const metaInnerW = contentWidth - metaPadH * 2;
-  const metaLeftW = Math.floor(metaInnerW * 0.54);
-  const metaRightW = metaInnerW - metaLeftW - 24;
-  const lblFont = font(22, '700');
-  const valFont = font(23, '700');
-  const metaLineH = 33;
+  const metaLeftW = Math.floor(metaInnerW * 0.53);
+  const metaRightW = metaInnerW - metaLeftW - 22;
+  const lblFont = font(29, '700');
+  const valFont = font(30, '700');
+  const metaLineH = 42;
 
   const leftBlocks = [
-    measureLabelValue(probe, 'Name', (opts.customerName || 'GENERAL CUSTOMER').toUpperCase(), lblFont, font(25, '800'), metaLeftW),
+    measureLabelValue(probe, 'Name', (opts.customerName || 'GENERAL CUSTOMER').toUpperCase(), lblFont, font(33, '800'), metaLeftW),
   ];
   if (opts.customerPhone.trim()) leftBlocks.push(measureLabelValue(probe, 'Phone', opts.customerPhone.trim(), lblFont, valFont, metaLeftW));
   if (opts.customerAddress.trim()) leftBlocks.push(measureLabelValue(probe, 'Address', opts.customerAddress.trim().toUpperCase(), lblFont, valFont, metaLeftW));
@@ -835,8 +848,8 @@ function renderBronzeLedgerReceipt(
   ];
   if (opts.periodText) rightBlocks.push(measureLabelValue(probe, 'Period', opts.periodText, lblFont, valFont, metaRightW));
 
-  const leftH = 28 + leftBlocks.reduce((s, r) => s + r.length * metaLineH, 0) + Math.max(0, leftBlocks.length - 1) * 5;
-  const rightH = 28 + rightBlocks.reduce((s, r) => s + r.length * metaLineH, 0) + Math.max(0, rightBlocks.length - 1) * 5 + 48;
+  const leftH = 36 + leftBlocks.reduce((s, r) => s + r.length * metaLineH, 0) + Math.max(0, leftBlocks.length - 1) * 6;
+  const rightH = 36 + rightBlocks.reduce((s, r) => s + r.length * metaLineH, 0) + Math.max(0, rightBlocks.length - 1) * 6 + 60;
   const metaBoxH = metaPadV * 2 + Math.max(leftH, rightH);
 
   // Highlight Box (for single payment)
@@ -844,46 +857,45 @@ function renderBronzeLedgerReceipt(
   let noteLines: string[] = [];
   if (opts.highlightBox) {
     if (opts.highlightBox.note) {
-      probe.font = font(22, '500');
-      noteLines = wrapText(probe, `Note: ${opts.highlightBox.note}`, contentWidth - 80);
+      probe.font = font(30, '500');
+      noteLines = wrapText(probe, `Note: ${opts.highlightBox.note}`, contentWidth - 64);
     }
-    highlightH = 112 + (noteLines.length > 0 ? noteLines.length * 28 + 14 : 0);
+    highlightH = 152 + (noteLines.length > 0 ? noteLines.length * 38 + 16 : 0);
   }
 
   // Table dimensions
-  const descColW = Math.floor(contentWidth * 0.44);
-  const qtyColW = Math.floor(contentWidth * 0.12);
-  const priceColW = Math.floor(contentWidth * 0.21);
-  const totColW = contentWidth - descColW - qtyColW - priceColW;
-  const tableHeaderH = 48;
+  const descColW = Math.floor(contentWidth * 0.43);
+  const qtyColW = Math.floor(contentWidth * 0.11);
+  const priceColW = Math.floor(contentWidth * 0.22);
+  const tableHeaderH = 64;
 
   const measuredRows = opts.rows.map((r) => {
-    probe.font = font(22, '600');
-    const titleLines = wrapText(probe, r.title, descColW - 30);
-    const subLines = r.sub ? (() => { probe.font = font(18, '400'); return wrapText(probe, r.sub, descColW - 30); })() : [];
-    const rh = Math.max(54, 14 + titleLines.length * 28 + (subLines.length > 0 ? subLines.length * 22 + 4 : 0) + 14);
+    probe.font = font(31, '600');
+    const titleLines = wrapText(probe, r.title, descColW - 26);
+    const subLines = r.sub ? (() => { probe.font = font(25, '400'); return wrapText(probe, r.sub, descColW - 26); })() : [];
+    const rh = Math.max(74, 18 + titleLines.length * 38 + (subLines.length > 0 ? subLines.length * 30 + 6 : 0) + 18);
     return { ...r, titleLines, subLines, rh };
   });
-  const tableBodyH = opts.rows.length > 0 ? measuredRows.reduce((s, r) => s + r.rh, 0) : opts.highlightBox ? 0 : 78;
+  const tableBodyH = opts.rows.length > 0 ? measuredRows.reduce((s, r) => s + r.rh, 0) : opts.highlightBox ? 0 : 96;
   const tableTotalH = opts.highlightBox ? 0 : tableHeaderH + tableBodyH;
 
   // Summary Box
-  const sumH = 22 + opts.summaryLines.length * 38 + 20;
+  const sumH = 26 + opts.summaryLines.length * 54 + 22;
 
   // Footer Banner
-  const footerBannerH = 104;
+  const footerBannerH = 138;
 
   const totalH =
     cardMargin +
-    16 +
+    18 +
     header.headerHeight +
     24 +
     metaBoxH +
     24 +
-    (highlightH > 0 ? highlightH + 22 : 0) +
-    (tableTotalH > 0 ? tableTotalH + 22 : 0) +
+    (highlightH > 0 ? highlightH + 24 : 0) +
+    (tableTotalH > 0 ? tableTotalH + 24 : 0) +
     sumH +
-    24 +
+    26 +
     footerBannerH +
     32 +
     cardMargin;
@@ -904,58 +916,58 @@ function renderBronzeLedgerReceipt(
 
   // Meta Box
   drawRoundRect(ctx, contentMargin, y, contentWidth, metaBoxH, 16, '#FAF6EC', '#E3D8C2', 2);
-  ctx.font = font(18, '800');
+  ctx.font = font(24, '800');
   ctx.fillStyle = '#8B6B3F';
   ctx.textAlign = 'left';
-  ctx.fillText(opts.billedHeader, contentMargin + metaPadH, y + metaPadV + 18);
+  ctx.fillText(opts.billedHeader, contentMargin + metaPadH, y + metaPadV + 24);
   ctx.textAlign = 'right';
-  ctx.fillText(opts.infoHeader, width - contentMargin - metaPadH, y + metaPadV + 18);
+  ctx.fillText(opts.infoHeader, width - contentMargin - metaPadH, y + metaPadV + 24);
 
-  let ly = y + metaPadV + 28;
+  let ly = y + metaPadV + 36;
   leftBlocks.forEach((rows, idx) => {
-    ly = drawLabelValueRows(ctx, rows, contentMargin + metaPadH, ly, metaLineH, lblFont, idx === 0 ? font(25, '800') : valFont, '#8B6B3F', '#1B1A18', 'left');
-    ly += 5;
+    ly = drawLabelValueRows(ctx, rows, contentMargin + metaPadH, ly, metaLineH, lblFont, idx === 0 ? font(33, '800') : valFont, '#8B6B3F', '#1B1A18', 'left');
+    ly += 6;
   });
 
-  let ry = y + metaPadV + 28;
+  let ry = y + metaPadV + 36;
   const rightEdge = width - contentMargin - metaPadH;
   rightBlocks.forEach((rows) => {
     ry = drawLabelValueRows(ctx, rows, rightEdge, ry, metaLineH, lblFont, valFont, '#8B6B3F', '#1B1A18', 'right');
-    ry += 5;
+    ry += 6;
   });
   drawLeftPill(
     ctx,
     opts.statusText,
     rightEdge,
-    ry + 8,
-    font(18, '800'),
+    ry + 10,
+    font(24, '800'),
     opts.statusIsGood ? '#E8F5E9' : '#FEEBEE',
     opts.statusIsGood ? '#81C784' : '#EF9A9A',
     opts.statusIsGood ? '#15803D' : '#C62828',
-    20,
-    34
+    26,
+    46
   );
   y += metaBoxH + 24;
 
   // Highlight Card (Single Payment)
   if (opts.highlightBox && highlightH > 0) {
-    drawRoundRect(ctx, contentMargin, y, contentWidth, highlightH, 16, '#E8F5E9', '#A5D6A7', 2);
+    drawRoundRect(ctx, contentMargin, y, contentWidth, highlightH, 16, '#E8F5E9', '#A5D6A7', 2.5);
     ctx.textAlign = 'center';
-    ctx.font = font(20, '800');
+    ctx.font = font(28, '800');
     ctx.fillStyle = '#15803D';
-    ctx.fillText(opts.highlightBox.label, width / 2, y + 36);
-    ctx.font = font(48, '800', true);
-    ctx.fillText(opts.highlightBox.amount, width / 2, y + 88);
+    ctx.fillText(opts.highlightBox.label, width / 2, y + 48);
+    ctx.font = font(68, '800', true);
+    ctx.fillText(opts.highlightBox.amount, width / 2, y + 122);
     if (noteLines.length > 0) {
-      ctx.font = font(22, '500');
+      ctx.font = font(30, '500');
       ctx.fillStyle = '#2E5E3E';
-      let ny = y + 118;
+      let ny = y + 162;
       for (const ln of noteLines) {
         ctx.fillText(ln, width / 2, ny);
-        ny += 28;
+        ny += 38;
       }
     }
-    y += highlightH + 22;
+    y += highlightH + 24;
   }
 
   // Table
@@ -966,24 +978,24 @@ function renderBronzeLedgerReceipt(
 
     ctx.fillStyle = '#8B6B3F';
     ctx.fillRect(contentMargin, y, contentWidth, tableHeaderH);
-    ctx.font = font(19, '700');
+    ctx.font = font(25, '800');
     ctx.fillStyle = '#FFFFFF';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
-    ctx.fillText('DESCRIPTION', contentMargin + 20, y + tableHeaderH / 2 + 1);
+    ctx.fillText('DESCRIPTION', contentMargin + 18, y + tableHeaderH / 2 + 1);
     ctx.textAlign = 'center';
     ctx.fillText('QTY', contentMargin + descColW + qtyColW / 2, y + tableHeaderH / 2 + 1);
     ctx.textAlign = 'right';
-    ctx.fillText('PRICE', contentMargin + descColW + qtyColW + priceColW - 16, y + tableHeaderH / 2 + 1);
-    ctx.fillText('TOTAL', width - contentMargin - 20, y + tableHeaderH / 2 + 1);
+    ctx.fillText('PRICE', contentMargin + descColW + qtyColW + priceColW - 14, y + tableHeaderH / 2 + 1);
+    ctx.fillText('TOTAL', width - contentMargin - 18, y + tableHeaderH / 2 + 1);
 
     let ty = y + tableHeaderH;
     ctx.textBaseline = 'alphabetic';
     if (measuredRows.length === 0) {
-      ctx.font = font(22, '400');
+      ctx.font = font(30, '400');
       ctx.fillStyle = '#726B5F';
       ctx.textAlign = 'center';
-      ctx.fillText(opts.emptyText, width / 2, ty + 46);
+      ctx.fillText(opts.emptyText, width / 2, ty + 58);
     } else {
       measuredRows.forEach((r, idx) => {
         if (idx % 2 === 1) {
@@ -992,35 +1004,35 @@ function renderBronzeLedgerReceipt(
         }
         const rowColor = r.isCredit ? '#15803D' : '#1B1A18';
         ctx.textAlign = 'left';
-        ctx.font = font(22, '600');
+        ctx.font = font(31, '600');
         ctx.fillStyle = rowColor;
-        let ly2 = ty + 32;
+        let ly2 = ty + 42;
         for (const ln of r.titleLines) {
-          ctx.fillText(ln, contentMargin + 20, ly2);
-          ly2 += 28;
+          ctx.fillText(ln, contentMargin + 18, ly2);
+          ly2 += 38;
         }
         if (r.subLines.length > 0) {
-          ctx.font = font(18, '400');
+          ctx.font = font(25, '400');
           ctx.fillStyle = r.isCredit ? '#2E7D32' : '#726B5F';
           for (const sl of r.subLines) {
-            ctx.fillText(sl, contentMargin + 20, ly2);
-            ly2 += 22;
+            ctx.fillText(sl, contentMargin + 18, ly2);
+            ly2 += 30;
           }
         }
-        const midY = ty + 34;
-        ctx.font = font(22, '500');
+        const midY = ty + 44;
+        ctx.font = font(31, '500');
         ctx.fillStyle = rowColor;
         ctx.textAlign = 'center';
         ctx.fillText(r.qty, contentMargin + descColW + qtyColW / 2, midY);
         ctx.textAlign = 'right';
-        ctx.fillText(r.price, contentMargin + descColW + qtyColW + priceColW - 16, midY);
-        ctx.font = font(22, '700');
-        ctx.fillText(r.total, width - contentMargin - 20, midY);
+        ctx.fillText(r.price, contentMargin + descColW + qtyColW + priceColW - 14, midY);
+        ctx.font = font(31, '800');
+        ctx.fillText(r.total, width - contentMargin - 18, midY);
 
         ty += r.rh;
         if (idx < measuredRows.length - 1) {
           ctx.strokeStyle = '#E5DAC2';
-          ctx.lineWidth = 1.4;
+          ctx.lineWidth = 1.6;
           ctx.beginPath();
           ctx.moveTo(contentMargin, ty);
           ctx.lineTo(width - contentMargin, ty);
@@ -1029,49 +1041,49 @@ function renderBronzeLedgerReceipt(
       });
     }
     ctx.restore();
-    y += tableTotalH + 22;
+    y += tableTotalH + 24;
   }
 
   // Summary Box
   drawRoundRect(ctx, contentMargin, y, contentWidth, sumH, 14, '#F7F3E8', '#DDD1B6', 2);
-  let sy = y + 22;
+  let sy = y + 26;
   opts.summaryLines.forEach((s, idx) => {
     const isLast = idx === opts.summaryLines.length - 1;
     if (isLast && opts.summaryLines.length > 1) {
       ctx.strokeStyle = '#D6C8A8';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(contentMargin + 24, sy - 6);
       ctx.lineTo(width - contentMargin - 24, sy - 6);
       ctx.stroke();
     }
-    ctx.font = font(s.bold ? 24 : 22, s.bold ? '800' : '500');
+    ctx.font = font(s.bold ? 35 : 31, s.bold ? '800' : '500');
     ctx.fillStyle = s.color || (s.bold ? '#1B1A18' : '#4E473D');
     ctx.textAlign = 'left';
-    ctx.fillText(s.label, contentMargin + 24, sy + 24);
+    ctx.fillText(s.label, contentMargin + 24, sy + 32);
     ctx.textAlign = 'right';
-    ctx.fillText(s.value, width - contentMargin - 24, sy + 24);
-    sy += 38;
+    ctx.fillText(s.value, width - contentMargin - 24, sy + 32);
+    sy += 54;
   });
-  y += sumH + 24;
+  y += sumH + 26;
 
   // Footer Banner
   drawRoundRect(ctx, contentMargin, y, contentWidth, footerBannerH, 16, opts.footerBg);
   ctx.fillStyle = '#FFFFFF';
   ctx.textAlign = 'left';
-  ctx.font = font(21, '800');
-  ctx.fillText(opts.footerTermsTitle, contentMargin + 28, y + 42);
-  ctx.font = font(19, '400');
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.fillText(opts.footerTermsDesc, contentMargin + 28, y + 72);
+  ctx.font = font(28, '800');
+  ctx.fillText(opts.footerTermsTitle, contentMargin + 28, y + 54);
+  ctx.font = font(25, '400');
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillText(opts.footerTermsDesc, contentMargin + 28, y + 96);
 
   ctx.textAlign = 'right';
-  ctx.font = font(18, '700');
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.fillText(opts.footerRightLabel, width - contentMargin - 28, y + 36);
-  ctx.font = font(42, '800');
+  ctx.font = font(23, '700');
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillText(opts.footerRightLabel, width - contentMargin - 28, y + 46);
+  ctx.font = font(56, '800');
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText(opts.footerRightValue, width - contentMargin - 28, y + 80);
+  ctx.fillText(opts.footerRightValue, width - contentMargin - 28, y + 106);
 
   ctx.restore();
   drawRoundRect(ctx, cardX, cardY, cardW, cardH, 24, undefined, '#D5C5A5', 3);
@@ -1088,8 +1100,8 @@ function renderStaffStatement(
   addressFallback: string
 ): HTMLCanvasElement {
   const width = 1080;
-  const cardMargin = 20;
-  const contentMargin = 54;
+  const cardMargin = 14;
+  const contentMargin = 32;
   const contentWidth = width - contentMargin * 2;
   const probe = makeCanvas(width, 200).ctx;
 
@@ -1104,25 +1116,36 @@ function renderStaffStatement(
     false
   );
 
-  const infoH = 98;
-  const sumH = 108;
+  const topRibbonH = 18;
+  const infoH = 128;
+  const sumH = 138;
 
-  const colDateW = Math.floor(contentWidth * 0.19);
-  const colDescW = Math.floor(contentWidth * 0.39);
-  const colAmtW = Math.floor(contentWidth * 0.20);
-  const tableHeaderH = 48;
+  const colDateW = Math.floor(contentWidth * 0.20);
+  const colDescW = Math.floor(contentWidth * 0.37);
+  const colAmtW = Math.floor(contentWidth * 0.21);
+  const colBalW = contentWidth - colDateW - colDescW - colAmtW;
+  const tableHeaderH = 62;
 
   const measuredRows = p.rows.map((r) => {
-    probe.font = font(21, '600');
-    const titleLines = wrapText(probe, r.title, colDescW - 20);
-    const subLines = r.subtitle ? (() => { probe.font = font(18, '400'); return wrapText(probe, r.subtitle, colDescW - 20); })() : [];
-    const rh = Math.max(54, 14 + titleLines.length * 26 + (subLines.length > 0 ? subLines.length * 22 + 4 : 0) + 14);
+    probe.font = font(29, '600');
+    const titleLines = wrapText(probe, r.title, colDescW - 22);
+    const subLines = r.subtitle
+      ? (() => {
+          probe.font = font(24, '400');
+          return wrapText(probe, r.subtitle, colDescW - 22);
+        })()
+      : [];
+    const rh = Math.max(
+      72,
+      18 + titleLines.length * 36 + (subLines.length > 0 ? subLines.length * 29 + 6 : 0) + 18
+    );
     return { ...r, titleLines, subLines, rh };
   });
-  const tableBodyH = measuredRows.length > 0 ? measuredRows.reduce((s, r) => s + r.rh, 0) : 78;
+  const tableBodyH = measuredRows.length > 0 ? measuredRows.reduce((s, r) => s + r.rh, 0) : 96;
   const tableTotalH = tableHeaderH + tableBodyH;
 
-  const totalH = cardMargin + 16 + header.headerHeight + 24 + infoH + 20 + sumH + 22 + tableTotalH + 34 + 34 + cardMargin;
+  const totalH =
+    cardMargin + topRibbonH + header.headerHeight + 24 + infoH + 22 + sumH + 24 + tableTotalH + 40 + 40 + cardMargin;
 
   const { canvas, ctx } = makeCanvas(width, totalH);
   ctx.fillStyle = '#FCF9F2';
@@ -1149,21 +1172,21 @@ function renderStaffStatement(
   // Staff info box
   drawRoundRect(ctx, contentMargin, y, contentWidth, infoH, 14, '#F5F0E3', '#E0D4B8', 2);
   ctx.textAlign = 'left';
-  ctx.font = font(24, '800');
+  ctx.font = font(32, '800');
   ctx.fillStyle = '#1B1A18';
-  ctx.fillText(`STAFF: ${(p.employee.name || '').toUpperCase()}`, contentMargin + 24, y + 42);
-  ctx.font = font(21, '500');
+  ctx.fillText(`STAFF: ${(p.employee.name || '').toUpperCase()}`, contentMargin + 24, y + 52, contentWidth * 0.56);
+  ctx.font = font(27, '500');
   ctx.fillStyle = '#4E473D';
-  ctx.fillText(`ID: ${p.employee.id ? p.employee.id.slice(0, 6).toUpperCase() : '-'}`, contentMargin + 24, y + 76);
+  ctx.fillText(`ID: ${p.employee.id ? p.employee.id.slice(0, 6).toUpperCase() : '-'}`, contentMargin + 24, y + 98);
 
   ctx.textAlign = 'right';
-  ctx.font = font(22, '600');
+  ctx.font = font(29, '600');
   ctx.fillStyle = '#4E473D';
-  ctx.fillText(`ROLE: ${p.employee.role || 'Staff'}`, width - contentMargin - 24, y + 42);
-  ctx.font = font(19, '400');
+  ctx.fillText(`ROLE: ${p.employee.role || 'Staff'}`, width - contentMargin - 24, y + 52, contentWidth * 0.36);
+  ctx.font = font(25, '400');
   ctx.fillStyle = '#6B6254';
-  ctx.fillText(`Date: ${fmtDateTime(Date.now())}`, width - contentMargin - 24, y + 76);
-  y += infoH + 20;
+  ctx.fillText(`Date: ${fmtDateTime(Date.now())}`, width - contentMargin - 24, y + 98, contentWidth * 0.55);
+  y += infoH + 22;
 
   // 4-Column Summary Card (#EFE5CF)
   drawRoundRect(ctx, contentMargin, y, contentWidth, sumH, 14, '#EFE5CF', '#D8C7A0', 2);
@@ -1185,18 +1208,18 @@ function renderStaffStatement(
       ctx.strokeStyle = '#D8C7A0';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.moveTo(contentMargin + cellW * i, y + 20);
-      ctx.lineTo(contentMargin + cellW * i, y + sumH - 20);
+      ctx.moveTo(contentMargin + cellW * i, y + 22);
+      ctx.lineTo(contentMargin + cellW * i, y + sumH - 22);
       ctx.stroke();
     }
-    ctx.font = font(18, '800');
+    ctx.font = font(23, '800');
     ctx.fillStyle = '#7A592B';
-    ctx.fillText(c.label, cx, y + 40);
-    ctx.font = font(28, '800');
+    ctx.fillText(c.label, cx, y + 48, cellW - 20);
+    ctx.font = font(38, '800');
     ctx.fillStyle = c.color;
-    ctx.fillText(c.val, cx, y + 78);
+    ctx.fillText(c.val, cx, y + 102, cellW - 20);
   });
-  y += sumH + 22;
+  y += sumH + 24;
 
   // Table
   drawRoundRect(ctx, contentMargin, y, contentWidth, tableTotalH, 14, '#FFFFFF', '#E0D4B8', 2);
@@ -1204,12 +1227,12 @@ function renderStaffStatement(
   clipRoundRect(ctx, contentMargin, y, contentWidth, tableTotalH, 14);
   ctx.fillStyle = '#8B6B3F';
   ctx.fillRect(contentMargin, y, contentWidth, tableHeaderH);
-  ctx.font = font(19, '700');
+  ctx.font = font(24, '700');
   ctx.fillStyle = '#FFFFFF';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.fillText('DATE', contentMargin + 18, y + tableHeaderH / 2 + 1);
-  ctx.fillText('DETAILS', contentMargin + colDateW + 8, y + tableHeaderH / 2 + 1);
+  ctx.fillText('DETAILS', contentMargin + colDateW + 10, y + tableHeaderH / 2 + 1);
   ctx.textAlign = 'right';
   ctx.fillText('AMOUNT', contentMargin + colDateW + colDescW + colAmtW - 14, y + tableHeaderH / 2 + 1);
   ctx.fillText('BALANCE', width - contentMargin - 18, y + tableHeaderH / 2 + 1);
@@ -1217,10 +1240,10 @@ function renderStaffStatement(
   let ty = y + tableHeaderH;
   ctx.textBaseline = 'alphabetic';
   if (measuredRows.length === 0) {
-    ctx.font = font(22, '400');
+    ctx.font = font(27, '400');
     ctx.fillStyle = '#726B5F';
     ctx.textAlign = 'center';
-    ctx.fillText('No transactions recorded in this statement.', width / 2, ty + 46);
+    ctx.fillText('No transactions recorded in this statement.', width / 2, ty + 56);
   } else {
     measuredRows.forEach((r, idx) => {
       if (idx % 2 === 1) {
@@ -1228,31 +1251,36 @@ function renderStaffStatement(
         ctx.fillRect(contentMargin, ty, contentWidth, r.rh);
       }
       ctx.textAlign = 'left';
-      ctx.font = font(19, '400');
+      ctx.font = font(24, '400');
       ctx.fillStyle = '#4E473D';
-      ctx.fillText(fmtShortDate(r.date), contentMargin + 18, ty + 32);
+      ctx.fillText(fmtShortDate(r.date), contentMargin + 18, ty + 42, colDateW - 24);
 
-      ctx.font = font(21, '600');
+      ctx.font = font(29, '600');
       ctx.fillStyle = '#1B1A18';
-      let ly = ty + 31;
+      let ly = ty + 42;
       for (const ln of r.titleLines) {
-        ctx.fillText(ln, contentMargin + colDateW + 8, ly);
-        ly += 26;
+        ctx.fillText(ln, contentMargin + colDateW + 10, ly);
+        ly += 36;
       }
       if (r.subLines.length > 0) {
-        ctx.font = font(18, '400');
+        ctx.font = font(24, '400');
         ctx.fillStyle = '#6B6254';
         for (const sl of r.subLines) {
-          ctx.fillText(sl, contentMargin + colDateW + 8, ly);
-          ly += 22;
+          ctx.fillText(sl, contentMargin + colDateW + 10, ly);
+          ly += 29;
         }
       }
 
       const isWork = r.kind === 'WORK';
       ctx.textAlign = 'right';
-      ctx.font = font(22, '800');
+      ctx.font = font(29, '800');
       ctx.fillStyle = isWork ? '#2E7D32' : '#C62828';
-      ctx.fillText(`${isWork ? '+' : '-'}${formatPlainAmount(r.amount)}`, contentMargin + colDateW + colDescW + colAmtW - 14, ty + 32);
+      ctx.fillText(
+        `${isWork ? '+' : '-'}${formatPlainAmount(r.amount)}`,
+        contentMargin + colDateW + colDescW + colAmtW - 14,
+        ty + 42,
+        colAmtW - 18
+      );
 
       const balText =
         r.runningBalance > 0
@@ -1261,12 +1289,12 @@ function renderStaffStatement(
           ? `Debt ${formatPlainAmount(Math.abs(r.runningBalance))}`
           : '0';
       ctx.fillStyle = r.runningBalance > 0 ? '#7A592B' : r.runningBalance < 0 ? '#C62828' : '#2E7D32';
-      ctx.fillText(balText, width - contentMargin - 18, ty + 32);
+      ctx.fillText(balText, width - contentMargin - 18, ty + 42, colBalW - 22);
 
       ty += r.rh;
       if (idx < measuredRows.length - 1) {
         ctx.strokeStyle = '#E3D9C4';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(contentMargin, ty);
         ctx.lineTo(width - contentMargin, ty);
@@ -1275,12 +1303,12 @@ function renderStaffStatement(
     });
   }
   ctx.restore();
-  y += tableTotalH + 34;
+  y += tableTotalH + 40;
 
   ctx.textAlign = 'center';
-  ctx.font = font(19, '500');
+  ctx.font = font(25, '500');
   ctx.fillStyle = '#8A7E6E';
-  ctx.fillText('Generated with Tailor Workspace', width / 2, y + 6);
+  ctx.fillText('Generated with Tailor Workspace', width / 2, y + 8);
 
   ctx.restore();
   drawRoundRect(ctx, cardX, cardY, cardW, cardH, 24, undefined, '#C5A467', 3);
@@ -1292,9 +1320,10 @@ function renderStaffStatement(
 // =====================================================================
 function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }>): HTMLCanvasElement {
   const width = 1080;
-  const cardMargin = 20;
-  const contentMargin = 54;
+  const cardMargin = 14;
+  const contentMargin = 32;
   const contentWidth = width - contentMargin * 2;
+  const topRibbonH = 18;
   const probe = makeCanvas(width, 200).ctx;
 
   const headerShop = p.isBuyerView ? p.buyerProfile : p.sellerProfile;
@@ -1302,42 +1331,52 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
   const rowsWithBal = computeB2bEntriesWithBalance(p.entries);
 
   const shopTitle = (headerShop.shopName || 'Tailor Workspace').trim();
-  const titleSize = fitShopTitleSize(probe, shopTitle, contentWidth - 40, 52, 34);
+  const titleSize = fitShopTitleSize(probe, shopTitle, contentWidth - 40, 66, 38);
   const metaParts = [headerShop.proprietorName ? `Prop: ${headerShop.proprietorName}` : '', headerShop.phone || ''].filter(Boolean).join(' • ');
-  probe.font = font(21, '400');
-  const hAddrLines = headerShop.address ? wrapText(probe, headerShop.address, contentWidth - 60) : [];
-  const headerH = 28 + titleSize * 1.15 + (metaParts ? 30 : 0) + hAddrLines.length * 28 + 14 + 42 + 24;
+  probe.font = font(27, '400');
+  const hAddrLines = headerShop.address ? wrapText(probe, headerShop.address, contentWidth - 40) : [];
+  const headerH = 30 + titleSize * 1.15 + (metaParts ? 35 : 0) + hAddrLines.length * 35 + 16 + 52 + 26;
 
   // Partner box
   const partnerMeta = [partner.proprietorName ? `Prop: ${partner.proprietorName}` : '', partner.phone || ''].filter(Boolean).join(' • ');
-  probe.font = font(20, '400');
-  const pAddrLines = partner.address ? wrapText(probe, partner.address, contentWidth - 260) : [];
-  const partnerH = 22 + 24 + 34 + (partnerMeta ? 28 : 0) + pAddrLines.length * 26 + 22;
+  probe.font = font(27, '400');
+  const pAddrLines = partner.address ? wrapText(probe, partner.address, contentWidth - 300) : [];
+  const partnerH = 26 + 28 + 44 + (partnerMeta ? 34 : 0) + pAddrLines.length * 34 + 26;
 
   // Summary strip
-  const sumH = 102;
+  const sumH = 134;
 
   // Table
-  const colDateW = Math.floor(contentWidth * 0.16);
-  const colDescW = Math.floor(contentWidth * 0.40);
-  const colBillW = Math.floor(contentWidth * 0.15);
+  const colDateW = Math.floor(contentWidth * 0.17);
+  const colDescW = Math.floor(contentWidth * 0.37);
+  const colBillW = Math.floor(contentWidth * 0.155);
   const colPaidW = Math.floor(contentWidth * 0.145);
-  const tableHeaderH = 48;
+  const colBalW = contentWidth - colDateW - colDescW - colBillW - colPaidW;
+  const tableHeaderH = 60;
 
   const measuredRows = rowsWithBal.map(({ entry: e, runningBalance }) => {
     const isPay = e.entryType === 'PAYMENT';
     const summary = getB2bSummaryText(e) || (isPay ? 'Cash Payment' : 'Supply Entry');
-    probe.font = font(20, '600');
+    probe.font = font(27, '600');
     const titleLines = wrapText(probe, summary, colDescW - 20);
     const noteStr = e.note && !summary.includes(e.note) ? `Note: ${e.note}` : '';
-    const subLines = noteStr ? (() => { probe.font = font(17, '400'); return wrapText(probe, noteStr, colDescW - 20); })() : [];
-    const rh = Math.max(52, 14 + titleLines.length * 25 + (subLines.length > 0 ? subLines.length * 21 + 4 : 0) + 12);
+    const subLines = noteStr
+      ? (() => {
+          probe.font = font(22, '400');
+          return wrapText(probe, noteStr, colDescW - 20);
+        })()
+      : [];
+    const rh = Math.max(
+      68,
+      18 + titleLines.length * 34 + (subLines.length > 0 ? subLines.length * 27 + 6 : 0) + 16
+    );
     return { e, runningBalance, isPay, titleLines, subLines, rh };
   });
-  const tableBodyH = measuredRows.length > 0 ? measuredRows.reduce((s, r) => s + r.rh, 0) : 78;
+  const tableBodyH = measuredRows.length > 0 ? measuredRows.reduce((s, r) => s + r.rh, 0) : 96;
   const tableTotalH = tableHeaderH + tableBodyH;
 
-  const totalH = cardMargin + 16 + headerH + 22 + partnerH + 20 + sumH + 22 + tableTotalH + 34 + 34 + cardMargin;
+  const totalH =
+    cardMargin + topRibbonH + headerH + 24 + partnerH + 22 + sumH + 24 + tableTotalH + 40 + 40 + cardMargin;
 
   const { canvas, ctx } = makeCanvas(width, totalH);
   ctx.fillStyle = '#F4F7F6';
@@ -1352,11 +1391,11 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
   ctx.save();
   clipRoundRect(ctx, cardX, cardY, cardW, cardH, 24);
   ctx.fillStyle = '#F1F7F6';
-  ctx.fillRect(cardX, cardY, cardW, 16 + headerH);
+  ctx.fillRect(cardX, cardY, cardW, topRibbonH + headerH);
   ctx.fillStyle = '#00695C';
-  ctx.fillRect(cardX, cardY, cardW, 16);
+  ctx.fillRect(cardX, cardY, cardW, topRibbonH);
 
-  let y = cardY + 16 + 28;
+  let y = cardY + topRibbonH + 30;
   ctx.textAlign = 'center';
   ctx.font = font(titleSize, '700', true);
   ctx.fillStyle = '#00695C';
@@ -1364,34 +1403,34 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
   y += titleSize * 1.15;
 
   if (metaParts) {
-    ctx.font = font(21, '400');
+    ctx.font = font(27, '400');
     ctx.fillStyle = '#4E5B59';
-    ctx.fillText(metaParts, width / 2, y + 20);
-    y += 30;
+    ctx.fillText(metaParts, width / 2, y + 25, contentWidth - 40);
+    y += 35;
   }
   if (hAddrLines.length > 0) {
-    ctx.font = font(21, '400');
+    ctx.font = font(27, '400');
     ctx.fillStyle = '#4E5B59';
     for (const ln of hAddrLines) {
-      ctx.fillText(ln, width / 2, y + 20);
-      y += 28;
+      ctx.fillText(ln, width / 2, y + 25);
+      y += 35;
     }
   }
-  y += 14;
+  y += 16;
   drawPill(
     ctx,
     `B2B MATERIAL STATEMENT  •  ${p.periodLabel.toUpperCase()}`,
     width / 2,
     y,
-    font(20, '800'),
+    font(25, '800'),
     '#E6F2F0',
     '#BFD8D4',
     '#00695C',
-    28,
-    42,
+    32,
+    52,
     2
   );
-  y += 42 + 24;
+  y += 52 + 26;
 
   ctx.strokeStyle = '#DCE8E6';
   ctx.lineWidth = 2;
@@ -1399,38 +1438,38 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
   ctx.moveTo(contentMargin, y);
   ctx.lineTo(width - contentMargin, y);
   ctx.stroke();
-  y += 22;
+  y += 24;
 
   // Partner Info Box
   drawRoundRect(ctx, contentMargin, y, contentWidth, partnerH, 14, '#F8FBFA', '#BFD8D4', 2);
   ctx.textAlign = 'left';
-  ctx.font = font(18, '800');
+  ctx.font = font(22, '800');
   ctx.fillStyle = '#00695C';
-  ctx.fillText(p.isBuyerView ? 'SUPPLIER SHOP' : 'B2B PARTNER / BUYER SHOP', contentMargin + 24, y + 34);
-  ctx.font = font(26, '800');
+  ctx.fillText(p.isBuyerView ? 'SUPPLIER SHOP' : 'B2B PARTNER / BUYER SHOP', contentMargin + 24, y + 38);
+  ctx.font = font(34, '800');
   ctx.fillStyle = '#18201F';
-  ctx.fillText(partner.shopName || 'Partner Shop', contentMargin + 24, y + 66);
-  let py = y + 92;
+  ctx.fillText(partner.shopName || 'Partner Shop', contentMargin + 24, y + 80, contentWidth - 280);
+  let py = y + 116;
   if (partnerMeta) {
-    ctx.font = font(20, '400');
+    ctx.font = font(27, '400');
     ctx.fillStyle = '#4E5B59';
-    ctx.fillText(partnerMeta, contentMargin + 24, py);
-    py += 28;
+    ctx.fillText(partnerMeta, contentMargin + 24, py, contentWidth - 48);
+    py += 34;
   }
   for (const ln of pAddrLines) {
-    ctx.font = font(20, '400');
+    ctx.font = font(27, '400');
     ctx.fillStyle = '#4E5B59';
     ctx.fillText(ln, contentMargin + 24, py);
-    py += 26;
+    py += 34;
   }
   ctx.textAlign = 'right';
-  ctx.font = font(19, '400');
+  ctx.font = font(24, '400');
   ctx.fillStyle = '#60706E';
-  ctx.fillText(`Issued: ${fmtDateTime(Date.now())}`, width - contentMargin - 24, y + 38);
-  ctx.font = font(19, '700');
+  ctx.fillText(`Issued: ${fmtDateTime(Date.now())}`, width - contentMargin - 24, y + 42, contentWidth * 0.42);
+  ctx.font = font(24, '700');
   ctx.fillStyle = '#00695C';
-  ctx.fillText(`${p.entries.length} records`, width - contentMargin - 24, y + 66);
-  y += partnerH + 20;
+  ctx.fillText(`${p.entries.length} records`, width - contentMargin - 24, y + 78);
+  y += partnerH + 22;
 
   // 3-Column Summary Strip
   const boxGap = 16;
@@ -1462,14 +1501,14 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
   summaries.forEach((s, i) => {
     const bx = contentMargin + (boxW + boxGap) * i;
     drawRoundRect(ctx, bx, y, boxW, sumH, 14, s.bg, s.border, 2);
-    ctx.font = font(18, '800');
+    ctx.font = font(22, '800');
     ctx.fillStyle = '#60706E';
-    ctx.fillText(s.label, bx + boxW / 2, y + 38);
-    ctx.font = font(30, '800');
+    ctx.fillText(s.label, bx + boxW / 2, y + 46, boxW - 24);
+    ctx.font = font(42, '800');
     ctx.fillStyle = s.color;
-    ctx.fillText(s.val, bx + boxW / 2, y + 76);
+    ctx.fillText(s.val, bx + boxW / 2, y + 100, boxW - 24);
   });
-  y += sumH + 22;
+  y += sumH + 24;
 
   // Table
   drawRoundRect(ctx, contentMargin, y, contentWidth, tableTotalH, 14, '#FFFFFF', '#BFD8D4', 2);
@@ -1477,7 +1516,7 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
   clipRoundRect(ctx, contentMargin, y, contentWidth, tableTotalH, 14);
   ctx.fillStyle = '#00695C';
   ctx.fillRect(contentMargin, y, contentWidth, tableHeaderH);
-  ctx.font = font(18, '700');
+  ctx.font = font(23, '700');
   ctx.fillStyle = '#FFFFFF';
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
@@ -1491,10 +1530,10 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
   let ty = y + tableHeaderH;
   ctx.textBaseline = 'alphabetic';
   if (measuredRows.length === 0) {
-    ctx.font = font(21, '400');
+    ctx.font = font(26, '400');
     ctx.fillStyle = '#60706E';
     ctx.textAlign = 'center';
-    ctx.fillText('No B2B entries found for this period.', width / 2, ty + 46);
+    ctx.fillText('No B2B entries found for this period.', width / 2, ty + 56);
   } else {
     measuredRows.forEach((r, idx) => {
       if (idx % 2 === 1) {
@@ -1502,42 +1541,57 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
         ctx.fillRect(contentMargin, ty, contentWidth, r.rh);
       }
       ctx.textAlign = 'left';
-      ctx.font = font(18, '400');
+      ctx.font = font(23, '400');
       ctx.fillStyle = '#60706E';
-      ctx.fillText(fmtShortDate(r.e.createdAt), contentMargin + 16, ty + 31);
+      ctx.fillText(fmtShortDate(r.e.createdAt), contentMargin + 16, ty + 40, colDateW - 22);
 
-      ctx.font = font(20, '600');
+      ctx.font = font(27, '600');
       ctx.fillStyle = '#18201F';
-      let ly = ty + 30;
+      let ly = ty + 40;
       for (const ln of r.titleLines) {
         ctx.fillText(ln, contentMargin + colDateW + 8, ly);
-        ly += 25;
+        ly += 34;
       }
       if (r.subLines.length > 0) {
-        ctx.font = font(17, '400');
+        ctx.font = font(22, '400');
         ctx.fillStyle = '#60706E';
         for (const sl of r.subLines) {
           ctx.fillText(sl, contentMargin + colDateW + 8, ly);
-          ly += 21;
+          ly += 27;
         }
       }
 
       ctx.textAlign = 'right';
-      ctx.font = font(20, '500');
+      ctx.font = font(26, '500');
       ctx.fillStyle = '#18201F';
-      ctx.fillText(r.isPay ? '—' : formatPlainAmount(r.e.totalAmount), contentMargin + colDateW + colDescW + colBillW - 12, ty + 31);
+      ctx.fillText(
+        r.isPay ? '—' : formatPlainAmount(r.e.totalAmount),
+        contentMargin + colDateW + colDescW + colBillW - 12,
+        ty + 40,
+        colBillW - 16
+      );
 
-      ctx.font = font(20, '700');
+      ctx.font = font(26, '700');
       ctx.fillStyle = r.e.paidAmount > 0 ? '#00695C' : '#90A09E';
-      ctx.fillText(formatPlainAmount(r.e.paidAmount), contentMargin + colDateW + colDescW + colBillW + colPaidW - 12, ty + 31);
+      ctx.fillText(
+        formatPlainAmount(r.e.paidAmount),
+        contentMargin + colDateW + colDescW + colBillW + colPaidW - 12,
+        ty + 40,
+        colPaidW - 16
+      );
 
       ctx.fillStyle = r.runningBalance > 0 ? '#B26A00' : r.runningBalance < 0 ? '#C62828' : '#00695C';
-      ctx.fillText(r.runningBalance === 0 ? '0' : formatPlainAmount(r.runningBalance), width - contentMargin - 16, ty + 31);
+      ctx.fillText(
+        r.runningBalance === 0 ? '0' : formatPlainAmount(r.runningBalance),
+        width - contentMargin - 16,
+        ty + 40,
+        colBalW - 20
+      );
 
       ty += r.rh;
       if (idx < measuredRows.length - 1) {
         ctx.strokeStyle = '#E3ECEA';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(contentMargin, ty);
         ctx.lineTo(width - contentMargin, ty);
@@ -1546,12 +1600,12 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
     });
   }
   ctx.restore();
-  y += tableTotalH + 34;
+  y += tableTotalH + 40;
 
   ctx.textAlign = 'center';
-  ctx.font = font(19, '500');
+  ctx.font = font(25, '500');
   ctx.fillStyle = '#60706E';
-  ctx.fillText('Generated with Tailor Workspace • B2B Material Ledger', width / 2, y + 6);
+  ctx.fillText('Generated with Tailor Workspace • B2B Material Ledger', width / 2, y + 8);
 
   ctx.restore();
   drawRoundRect(ctx, cardX, cardY, cardW, cardH, 24, undefined, '#BFD8D4', 3);
@@ -1562,10 +1616,11 @@ function renderB2bStatement(p: Extract<ReceiptPayload, { kind: 'B2B_STATEMENT' }
 // 5. B2B SINGLE ORDER / PAYMENT RECEIPT (880px — ReceiptGenerator.kt)
 // =====================================================================
 function renderB2bSingle(p: Extract<ReceiptPayload, { kind: 'B2B_SINGLE' }>): HTMLCanvasElement {
-  const width = 880;
-  const cardMargin = 20;
-  const contentMargin = 48;
+  const width = 960;
+  const cardMargin = 14;
+  const contentMargin = 32;
   const contentWidth = width - contentMargin * 2;
+  const topRibbonH = 16;
   const probe = makeCanvas(width, 200).ctx;
 
   const entry = p.entry;
@@ -1587,36 +1642,38 @@ function renderB2bSingle(p: Extract<ReceiptPayload, { kind: 'B2B_SINGLE' }>): HT
       : { bg: '#FEEBEE', border: '#EF9A9A', text: '#C62828' };
 
   const shopName = (p.sellerProfile.shopName || entry.sellerName || 'Tailor Workspace').trim();
-  const titleSize = fitShopTitleSize(probe, shopName, contentWidth - 20, 44, 30);
+  const titleSize = fitShopTitleSize(probe, shopName, contentWidth - 24, 62, 36);
   const sellerMeta = [p.sellerProfile.proprietorName ? `Prop: ${p.sellerProfile.proprietorName}` : '', p.sellerProfile.phone || ''].filter(Boolean).join(' • ');
-  probe.font = font(18, '400');
-  const sAddrLines = p.sellerProfile.address ? wrapText(probe, p.sellerProfile.address, contentWidth - 40) : [];
-  const headerH = 24 + titleSize * 1.15 + (sellerMeta ? 26 : 0) + sAddrLines.length * 24 + 14 + 38 + 20;
+  probe.font = font(26, '400');
+  const sAddrLines = p.sellerProfile.address ? wrapText(probe, p.sellerProfile.address, contentWidth - 36) : [];
+  const headerH = 26 + titleSize * 1.15 + (sellerMeta ? 34 : 0) + sAddrLines.length * 34 + 16 + 50 + 24;
 
   const buyerMeta = [p.buyerProfile.proprietorName ? `Prop: ${p.buyerProfile.proprietorName}` : '', p.buyerProfile.phone || ''].filter(Boolean).join(' • ');
-  probe.font = font(18, '400');
-  const bAddrLines = p.buyerProfile.address ? wrapText(probe, p.buyerProfile.address, contentWidth - 220) : [];
-  const partnerH = 20 + 22 + 32 + (buyerMeta ? 24 : 0) + bAddrLines.length * 23 + 18;
+  probe.font = font(26, '400');
+  const bAddrLines = p.buyerProfile.address ? wrapText(probe, p.buyerProfile.address, contentWidth - 280) : [];
+  const partnerH = 26 + 26 + 42 + (buyerMeta ? 33 : 0) + bAddrLines.length * 33 + 24;
 
   const items = entry.items || [];
-  const tableHeaderH = 44;
-  const colItemW = Math.floor(contentWidth * 0.44);
-  const colQtyW = Math.floor(contentWidth * 0.16);
-  const colRateW = Math.floor(contentWidth * 0.18);
+  const tableHeaderH = 58;
+  const colItemW = Math.floor(contentWidth * 0.43);
+  const colQtyW = Math.floor(contentWidth * 0.15);
+  const colRateW = Math.floor(contentWidth * 0.20);
+  const colAmtW = contentWidth - colItemW - colQtyW - colRateW;
   const measuredItems = items.map((line) => {
-    probe.font = font(19, '500');
-    const lines = wrapText(probe, line.name, colItemW - 20);
-    return { line, lines, rh: Math.max(46, 12 + lines.length * 24 + 12) };
+    probe.font = font(28, '500');
+    const lines = wrapText(probe, line.name, colItemW - 22);
+    return { line, lines, rh: Math.max(64, 16 + lines.length * 35 + 14) };
   });
   const bodyH = isPayment
-    ? 122
-    : tableHeaderH + (measuredItems.reduce((s, r) => s + r.rh, 0) || 56) + 18 + 88;
-  const stripH = 48;
-  probe.font = font(18, '400');
+    ? 166
+    : tableHeaderH + (measuredItems.reduce((s, r) => s + r.rh, 0) || 72) + 20 + 122;
+  const stripH = 64;
+  probe.font = font(25, '400');
   const noteLines = entry.note ? wrapText(probe, `Note: ${entry.note}`, contentWidth - 16) : [];
-  const noteH = noteLines.length > 0 ? noteLines.length * 24 + 14 : 0;
+  const noteH = noteLines.length > 0 ? noteLines.length * 32 + 18 : 0;
 
-  const totalH = cardMargin + 14 + headerH + 20 + partnerH + 18 + bodyH + 18 + stripH + noteH + 28 + 30 + cardMargin;
+  const totalH =
+    cardMargin + topRibbonH + headerH + 22 + partnerH + 20 + bodyH + 20 + stripH + noteH + 34 + 36 + cardMargin;
 
   const { canvas, ctx } = makeCanvas(width, totalH);
   ctx.fillStyle = '#F4F7F6';
@@ -1631,97 +1688,97 @@ function renderB2bSingle(p: Extract<ReceiptPayload, { kind: 'B2B_SINGLE' }>): HT
   ctx.save();
   clipRoundRect(ctx, cardX, cardY, cardW, cardH, 22);
   ctx.fillStyle = '#F1F7F6';
-  ctx.fillRect(cardX, cardY, cardW, 14 + headerH);
+  ctx.fillRect(cardX, cardY, cardW, topRibbonH + headerH);
   ctx.fillStyle = '#00695C';
-  ctx.fillRect(cardX, cardY, cardW, 14);
+  ctx.fillRect(cardX, cardY, cardW, topRibbonH);
 
-  let y = cardY + 14 + 24;
+  let y = cardY + topRibbonH + 26;
   ctx.textAlign = 'center';
   ctx.font = font(titleSize, '700', true);
   ctx.fillStyle = '#00695C';
   ctx.fillText(shopName, width / 2, y + titleSize * 0.85);
   y += titleSize * 1.15;
   if (sellerMeta) {
-    ctx.font = font(18, '400');
+    ctx.font = font(26, '400');
     ctx.fillStyle = '#4E5B59';
-    ctx.fillText(sellerMeta, width / 2, y + 18);
-    y += 26;
+    ctx.fillText(sellerMeta, width / 2, y + 24, contentWidth - 36);
+    y += 34;
   }
   for (const ln of sAddrLines) {
-    ctx.font = font(18, '400');
+    ctx.font = font(26, '400');
     ctx.fillStyle = '#4E5B59';
-    ctx.fillText(ln, width / 2, y + 18);
-    y += 24;
+    ctx.fillText(ln, width / 2, y + 24);
+    y += 34;
   }
-  y += 12;
+  y += 16;
   drawPill(
     ctx,
     `${isPayment ? 'B2B PAYMENT RECEIPT' : 'B2B SUPPLY RECEIPT'}  •  ${statusLabel}`,
     width / 2,
     y,
-    font(17, '800'),
+    font(24, '800'),
     badgeTone.bg,
     badgeTone.border,
     badgeTone.text,
-    24,
-    38,
+    30,
+    50,
     2
   );
-  y += 38 + 20;
+  y += 50 + 24;
 
   ctx.strokeStyle = '#DCE8E6';
-  ctx.lineWidth = 1.8;
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(contentMargin, y);
   ctx.lineTo(width - contentMargin, y);
   ctx.stroke();
-  y += 20;
+  y += 22;
 
   // Buyer Box
-  drawRoundRect(ctx, contentMargin, y, contentWidth, partnerH, 12, '#F8FBFA', '#BFD8D4', 1.8);
+  drawRoundRect(ctx, contentMargin, y, contentWidth, partnerH, 12, '#F8FBFA', '#BFD8D4', 2);
   ctx.textAlign = 'left';
-  ctx.font = font(16, '800');
-  ctx.fillStyle = '#00695C';
-  ctx.fillText('B2B PARTNER / BUYER', contentMargin + 20, y + 30);
   ctx.font = font(22, '800');
+  ctx.fillStyle = '#00695C';
+  ctx.fillText('B2B PARTNER / BUYER', contentMargin + 22, y + 38);
+  ctx.font = font(32, '800');
   ctx.fillStyle = '#18201F';
-  ctx.fillText(p.buyerProfile.shopName || entry.buyerName || 'Partner Shop', contentMargin + 20, y + 58);
-  let by = y + 82;
+  ctx.fillText(p.buyerProfile.shopName || entry.buyerName || 'Partner Shop', contentMargin + 22, y + 78, contentWidth - 280);
+  let by = y + 112;
   if (buyerMeta) {
-    ctx.font = font(18, '400');
+    ctx.font = font(26, '400');
     ctx.fillStyle = '#4E5B59';
-    ctx.fillText(buyerMeta, contentMargin + 20, by);
-    by += 24;
+    ctx.fillText(buyerMeta, contentMargin + 22, by, contentWidth - 44);
+    by += 33;
   }
   for (const ln of bAddrLines) {
-    ctx.font = font(18, '400');
+    ctx.font = font(26, '400');
     ctx.fillStyle = '#4E5B59';
-    ctx.fillText(ln, contentMargin + 20, by);
-    by += 23;
+    ctx.fillText(ln, contentMargin + 22, by);
+    by += 33;
   }
   ctx.textAlign = 'right';
-  ctx.font = font(18, '500');
+  ctx.font = font(24, '500');
   ctx.fillStyle = '#60706E';
-  ctx.fillText(`Date: ${fmtFullDate(entry.createdAt)}`, width - contentMargin - 20, y + 34);
-  y += partnerH + 18;
+  ctx.fillText(`Date: ${fmtFullDate(entry.createdAt)}`, width - contentMargin - 22, y + 42, contentWidth * 0.42);
+  y += partnerH + 20;
 
   if (isPayment) {
-    drawRoundRect(ctx, contentMargin, y, contentWidth, 122, 14, '#E6F2F0', '#BFD8D4', 2);
+    drawRoundRect(ctx, contentMargin, y, contentWidth, 166, 14, '#E6F2F0', '#BFD8D4', 2);
     ctx.textAlign = 'center';
-    ctx.font = font(18, '800');
+    ctx.font = font(26, '800');
     ctx.fillStyle = '#00695C';
-    ctx.fillText('CASH PAYMENT RECEIVED', width / 2, y + 40);
-    ctx.font = font(46, '800', true);
-    ctx.fillText(formatPlainAmount(entry.paidAmount), width / 2, y + 92);
-    y += 122 + 18;
+    ctx.fillText('CASH PAYMENT RECEIVED', width / 2, y + 52);
+    ctx.font = font(66, '800', true);
+    ctx.fillText(formatPlainAmount(entry.paidAmount), width / 2, y + 124, contentWidth - 48);
+    y += 166 + 20;
   } else {
-    const tblH = tableHeaderH + (measuredItems.reduce((s, r) => s + r.rh, 0) || 56);
-    drawRoundRect(ctx, contentMargin, y, contentWidth, tblH, 12, '#FFFFFF', '#BFD8D4', 1.8);
+    const tblH = tableHeaderH + (measuredItems.reduce((s, r) => s + r.rh, 0) || 72);
+    drawRoundRect(ctx, contentMargin, y, contentWidth, tblH, 12, '#FFFFFF', '#BFD8D4', 2);
     ctx.save();
     clipRoundRect(ctx, contentMargin, y, contentWidth, tblH, 12);
     ctx.fillStyle = '#00695C';
     ctx.fillRect(contentMargin, y, contentWidth, tableHeaderH);
-    ctx.font = font(17, '700');
+    ctx.font = font(24, '700');
     ctx.fillStyle = '#FFFFFF';
     ctx.textBaseline = 'middle';
     ctx.textAlign = 'left';
@@ -1739,23 +1796,23 @@ function renderB2bSingle(p: Extract<ReceiptPayload, { kind: 'B2B_SINGLE' }>): HT
         ctx.fillRect(contentMargin, ty, contentWidth, m.rh);
       }
       ctx.textAlign = 'left';
-      ctx.font = font(19, '500');
+      ctx.font = font(28, '500');
       ctx.fillStyle = '#18201F';
-      let iy = ty + 29;
+      let iy = ty + 40;
       for (const ln of m.lines) {
         ctx.fillText(ln, contentMargin + 18, iy);
-        iy += 24;
+        iy += 35;
       }
       ctx.textAlign = 'right';
-      ctx.fillText(formatPlainQty(m.line.quantity), contentMargin + colItemW + colQtyW - 12, ty + 29);
-      ctx.fillText(formatPlainAmount(m.line.unitPrice), contentMargin + colItemW + colQtyW + colRateW - 12, ty + 29);
-      ctx.font = font(19, '700');
-      ctx.fillText(formatPlainAmount(m.line.total), width - contentMargin - 18, ty + 29);
+      ctx.fillText(formatPlainQty(m.line.quantity), contentMargin + colItemW + colQtyW - 12, ty + 40, colQtyW - 16);
+      ctx.fillText(formatPlainAmount(m.line.unitPrice), contentMargin + colItemW + colQtyW + colRateW - 12, ty + 40, colRateW - 16);
+      ctx.font = font(28, '700');
+      ctx.fillText(formatPlainAmount(m.line.total), width - contentMargin - 18, ty + 40, colAmtW - 22);
 
       ty += m.rh;
       if (i < measuredItems.length - 1) {
         ctx.strokeStyle = '#E3ECEA';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(contentMargin, ty);
         ctx.lineTo(width - contentMargin, ty);
@@ -1763,7 +1820,7 @@ function renderB2bSingle(p: Extract<ReceiptPayload, { kind: 'B2B_SINGLE' }>): HT
       }
     });
     ctx.restore();
-    y += tblH + 18;
+    y += tblH + 20;
 
     const gap = 14;
     const bw = (contentWidth - gap * 2) / 3;
@@ -1781,45 +1838,45 @@ function renderB2bSingle(p: Extract<ReceiptPayload, { kind: 'B2B_SINGLE' }>): HT
     ctx.textAlign = 'center';
     cards.forEach((c, i) => {
       const bx = contentMargin + (bw + gap) * i;
-      drawRoundRect(ctx, bx, y, bw, 88, 12, c.bg, c.border, 1.8);
-      ctx.font = font(16, '800');
+      drawRoundRect(ctx, bx, y, bw, 122, 12, c.bg, c.border, 2);
+      ctx.font = font(22, '800');
       ctx.fillStyle = '#60706E';
-      ctx.fillText(c.label, bx + bw / 2, y + 32);
-      ctx.font = font(26, '800');
+      ctx.fillText(c.label, bx + bw / 2, y + 42, bw - 20);
+      ctx.font = font(38, '800');
       ctx.fillStyle = c.color;
-      ctx.fillText(c.val, bx + bw / 2, y + 66);
+      ctx.fillText(c.val, bx + bw / 2, y + 92, bw - 20);
     });
-    y += 88 + 18;
+    y += 122 + 20;
   }
 
   // Added by / Entry Bal strip
   drawRoundRect(ctx, contentMargin, y, contentWidth, stripH, 10, '#F1F6F5');
-  ctx.font = font(18, '500');
+  ctx.font = font(25, '500');
   ctx.fillStyle = '#60706E';
   ctx.textAlign = 'left';
-  ctx.fillText(entry.createdByName ? `Added by: ${entry.createdByName}` : 'B2B Account Record', contentMargin + 18, y + 30);
+  ctx.fillText(entry.createdByName ? `Added by: ${entry.createdByName}` : 'B2B Account Record', contentMargin + 20, y + 40, contentWidth * 0.56);
   ctx.textAlign = 'right';
-  ctx.font = font(18, '800');
+  ctx.font = font(25, '800');
   ctx.fillStyle = due > 0 ? '#B26A00' : '#00695C';
-  ctx.fillText(`Entry Bal: ${due > 0 ? formatPlainAmount(due) : '0'}`, width - contentMargin - 18, y + 30);
+  ctx.fillText(`Entry Bal: ${due > 0 ? formatPlainAmount(due) : '0'}`, width - contentMargin - 20, y + 40, contentWidth * 0.40);
   y += stripH;
 
   if (noteLines.length > 0) {
-    y += 14;
+    y += 18;
     ctx.textAlign = 'left';
-    ctx.font = font(18, '400');
+    ctx.font = font(25, '400');
     ctx.fillStyle = '#4E5B59';
     for (const ln of noteLines) {
-      ctx.fillText(ln, contentMargin + 8, y + 18);
-      y += 24;
+      ctx.fillText(ln, contentMargin + 8, y + 24);
+      y += 32;
     }
   }
 
-  y += 28;
+  y += 34;
   ctx.textAlign = 'center';
-  ctx.font = font(17, '500');
+  ctx.font = font(24, '500');
   ctx.fillStyle = '#60706E';
-  ctx.fillText('Tailor Workspace • B2B Receipt', width / 2, y + 4);
+  ctx.fillText('Tailor Workspace • B2B Receipt', width / 2, y + 6);
 
   ctx.restore();
   drawRoundRect(ctx, cardX, cardY, cardW, cardH, 22, undefined, '#BFD8D4', 3);
