@@ -10,7 +10,7 @@ import InteractiveDevice from "./components/InteractiveDevice";
 import PrivacyPage from "./components/PrivacyPage";
 import DeleteAccountPage from "./components/DeleteAccountPage";
 import TailorWebApp from "./app/TailorWebApp";
-import { Scissors, ShieldCheck, Download, Smartphone, Star, X, Check } from "lucide-react";
+import { Scissors, ShieldCheck, Download, Star, X, Check } from "lucide-react";
 
 function SupportWebsite() {
   const [view, setView] = useState<"landing" | "privacy" | "delete-account">("landing");
@@ -72,16 +72,16 @@ function SupportWebsite() {
         onInstallClick={handleApkDownload}
       />
 
-      <section id="home" className="pt-32 pb-24 bg-brand-cream border-b border-brand-gold/20 scroll-mt-16">
+      <section id="home" className="pt-28 lg:pt-32 pb-20 lg:pb-24 bg-brand-cream border-b border-brand-gold/20 scroll-mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-center justify-between">
-            <div className="flex-1 max-w-2xl text-left">
+          <InteractiveDevice>
+            <div className="w-full max-w-2xl text-left">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-gold/10 border border-brand-gold/30 rounded-full text-[10px] font-mono font-bold text-brand-gold uppercase tracking-wider mb-6">
                 <Scissors className="w-3.5 h-3.5" />
                 <span>Android App &amp; Live Web App (PWA)</span>
               </div>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-brand-charcoal leading-none mb-6">
+              <h1 className="font-serif text-4xl sm:text-5xl md:text-[2.6rem] lg:text-6xl font-extrabold tracking-tight text-brand-charcoal leading-[1.05] mb-6">
                 The Sartorial <span className="text-brand-gold italic">Operating System</span> for Master Tailors.
               </h1>
 
@@ -89,19 +89,19 @@ function SupportWebsite() {
                 Manage customers, English &amp; Urdu/RTL sizing templates, orders, fabric inventory, staff piecework wages, and clean shareable receipts—with optional Helper permissions, B2B wholesale ledgers, Partner Chat, JSON backups, and live Google Sign-In cloud sync across Android and the Web App.
               </p>
 
-              <div className="flex flex-wrap gap-4 items-center mb-8">
+              <div className="flex flex-wrap gap-3 sm:gap-4 items-center mb-8">
                 <a
                   href={PLAY_STORE_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-6 py-3.5 bg-brand-charcoal hover:bg-brand-gold text-brand-cream border border-brand-gold rounded font-sans text-xs tracking-wider uppercase font-extrabold flex items-center justify-center gap-2 transition-all duration-300 shadow-md cursor-pointer no-underline"
+                  className="px-5 sm:px-6 py-3.5 bg-brand-charcoal hover:bg-brand-gold text-brand-cream border border-brand-gold rounded font-sans text-xs tracking-wider uppercase font-extrabold flex items-center justify-center gap-2 transition-all duration-300 shadow-md cursor-pointer no-underline"
                 >
                   <Download className="w-4 h-4 text-brand-gold" />
                   <span>Get App on Google Play</span>
                 </a>
                 <a
                   href="/app"
-                  className="px-6 py-3.5 bg-brand-gold hover:bg-brand-charcoal text-brand-cream border border-brand-gold rounded font-sans text-xs tracking-wider uppercase font-extrabold flex items-center justify-center gap-2 transition-all duration-300 shadow-md cursor-pointer no-underline"
+                  className="px-5 sm:px-6 py-3.5 bg-brand-gold hover:bg-brand-charcoal text-brand-cream border border-brand-gold rounded font-sans text-xs tracking-wider uppercase font-extrabold flex items-center justify-center gap-2 transition-all duration-300 shadow-md cursor-pointer no-underline"
                 >
                   <Scissors className="w-4 h-4" />
                   <span>Launch Web App</span>
@@ -125,15 +125,7 @@ function SupportWebsite() {
                 </div>
               </div>
             </div>
-
-            <div className="w-full lg:w-auto flex flex-col items-center">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-brand-gold font-bold mb-4 flex items-center gap-1.5 bg-brand-gold/10 px-3 py-1 rounded-full">
-                <Smartphone className="w-3.5 h-3.5" />
-                <span>Live Interactive Simulator</span>
-              </span>
-              <InteractiveDevice />
-            </div>
-          </div>
+          </InteractiveDevice>
         </div>
       </section>
 

@@ -454,18 +454,22 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
   const totalIncome = totalCost + potentialProfit;
 
   return (
-    <div id="tailor-app-simulator" className="flex flex-col lg:flex-row gap-8 lg:gap-12 items-start justify-between w-full text-left">
+    <div id="tailor-app-simulator" className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-10 md:gap-x-8 lg:gap-x-14 md:gap-y-10 items-start w-full text-left">
       
       {/* 1. HERO CONTENT COLUMN */}
       {children && (
-        <div className="flex-1 max-w-2xl w-full">
+        <div className="min-w-0 w-full md:col-start-1 md:row-start-1">
           {children}
         </div>
       )}
 
-      {/* 2. SIMULATED DEVICE (UPPER RIGHT ON DESKTOP) */}
-      <div className="lg:sticky lg:top-32 flex justify-center lg:justify-end shrink-0 w-full lg:w-auto">
-        <div className="relative group shrink-0">
+      {/* 2. SIMULATED DEVICE (RIGHT COLUMN ON TABLET & DESKTOP) */}
+      <div className="md:col-start-2 md:row-start-1 md:row-span-2 md:sticky md:top-24 lg:top-28 flex flex-col items-center shrink-0 w-full md:w-[306px] lg:w-[340px]">
+        <span className="text-[10px] font-mono uppercase tracking-widest text-brand-gold font-bold mb-4 flex items-center gap-1.5 bg-brand-gold/10 px-3 py-1 rounded-full">
+          <Smartphone className="w-3.5 h-3.5" />
+          <span>Live Interactive Simulator</span>
+        </span>
+        <div className="relative group shrink-0 md:scale-[0.9] md:origin-top lg:scale-100 md:-mb-[69px] lg:mb-0">
           <div className="absolute -inset-1 rounded-[42px] bg-gradient-to-tr from-brand-gold via-brand-slate to-brand-moss opacity-15 blur-lg group-hover:opacity-25 transition duration-1000"></div>
 
           {/* Outer Phone Frame */}
@@ -1301,7 +1305,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
       </div>
 
       {/* 3. LANDING PAGE CONTROL PANEL (SYNC CONTROLS PLAYGROUND) */}
-      <div id="simulator-control-panel" className="lg:col-span-7 lg:row-start-2 w-full bg-white p-6 sm:p-8 rounded-2xl border border-brand-gold/30 shadow-md kraft-shadow">
+      <div id="simulator-control-panel" className="min-w-0 md:col-start-1 md:row-start-2 w-full bg-white p-5 sm:p-6 lg:p-8 rounded-2xl border border-brand-gold/30 shadow-md kraft-shadow">
         <span className="text-xs uppercase font-mono text-brand-gold font-bold tracking-widest block mb-1">
           ❖ BESPOKE CLIENT PLAYGROUND SANDBOX
         </span>
