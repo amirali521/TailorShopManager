@@ -291,6 +291,8 @@ interface BronzeHeaderLayout {
   propLine: string;
   addrLines: string[];
   phoneLine: string;
+  topRibbonH: number;
+  scale: number;
   headerHeight: number;
 }
 
@@ -301,10 +303,23 @@ function measureBronzeHeader(
   proprietorName: string,
   shopAddress: string,
   shopPhone: string,
-  showDefaultProp = true
+  showDefaultProp = true,
+  scale = 1
 ): BronzeHeaderLayout {
+  const s = scale;
+  const topRibbonH = Math.round(18 * Math.min(s, 1.5));
+  const titleStart = s === 1 ? 82 : Math.round(78 * s);
+  const titleMin = s === 1 ? 42 : Math.round(42 * s);
+  const infoPx = Math.round(29 * s);
+  const infoLineH = Math.round(38 * s);
+  const propLineH = Math.round(42 * s);
+  const pillH = Math.round(54 * Math.min(s, 1.65));
+  const pillGap = Math.round(22 * Math.min(s, 1.3));
+  const padTop = Math.round(26 * Math.min(s, 1.25));
+  const padBottom = Math.round(24 * Math.min(s, 1.25));
+
   const shopTitle = (shopName || 'TAILOR WORKSPACE').trim().toUpperCase();
-  const titleSize = fitShopTitleSize(ctx, shopTitle, contentWidth - 30, 82, 42);
+  const titleSize = fitShopTitleSize(ctx, shopTitle, contentWidth - 30, titleStart, titleMin);
   ctx.font = font(titleSize, '700', true);
   const titleLines = wrapText(ctx, shopTitle, contentWidth - 20);
 
@@ -316,18 +331,18 @@ function measureBronzeHeader(
       ? `Proprietor: ${propRaw.toUpperCase()}`
       : '';
 
-  ctx.font = font(29, '400');
+  ctx.font = font(infoPx, '400');
   const addrLines = shopAddress.trim() ? wrapText(ctx, `Address: ${shopAddress.trim()}`, contentWidth - 36) : [];
   const phoneLine = shopPhone.trim() ? `Phone: ${shopPhone.trim()}` : '';
 
-  let h = 26;
-  h += titleLines.length * (titleSize * 1.12) + 16;
-  h += 54 + 22; // badge pill + gap
-  if (propLine) h += 42;
-  if (addrLines.length > 0) h += addrLines.length * 38 + 6;
-  if (phoneLine) h += 38;
-  h += 24; // bottom padding before divider line
-  return { shopTitle, titleSize, titleLines, propLine, addrLines, phoneLine, headerHeight: h };
+  let h = padTop;
+  h += titleLines.length * (titleSize * 1.12) + Math.round(16 * Math.min(s, 1.3));
+  h += pillH + pillGap;
+  if (propLine) h += propLineH;
+  if (addrLines.length > 0) h += addrLines.length * infoLineH + Math.round(6 * Math.min(s, 1.3));
+  if (phoneLine) h += infoLineH;
+  h += padBottom; // bottom padding before divider line
+  return { shopTitle, titleSize, titleLines, propLine, addrLines, phoneLine, topRibbonH, scale: s, headerHeight: h };
 }
 
 function drawBronzeHeader(
@@ -339,13 +354,24 @@ function drawBronzeHeader(
   badgeText: string,
   badgeTone: 'gold' | 'green' = 'gold'
 ): number {
-  const topRibbonH = 18;
+  const s = layout.scale;
+  const topRibbonH = layout.topRibbonH;
+  const propPx = Math.round(30 * s);
+  const infoPx = Math.round(29 * s);
+  const propLineH = Math.round(42 * s);
+  const infoLineH = Math.round(38 * s);
+  const pillPx = Math.round(27 * Math.min(s, 1.65));
+  const pillH = Math.round(54 * Math.min(s, 1.65));
+  const pillPadX = Math.round(34 * Math.min(s, 1.45));
+  const pillGap = Math.round(22 * Math.min(s, 1.3));
+  const padTop = Math.round(26 * Math.min(s, 1.25));
+
   ctx.fillStyle = '#F9F4E8';
   ctx.fillRect(cardMargin, cardMargin, width - cardMargin * 2, topRibbonH + layout.headerHeight);
   ctx.fillStyle = '#8B6B3F';
   ctx.fillRect(cardMargin, cardMargin, width - cardMargin * 2, topRibbonH);
 
-  let y = cardMargin + topRibbonH + 26;
+  let y = cardMargin + topRibbonH + padTop;
   ctx.font = font(layout.titleSize, '700', true);
   ctx.fillStyle = '#7A592B';
   ctx.textAlign = 'center';
@@ -354,7 +380,7 @@ function drawBronzeHeader(
     ctx.fillText(ln, width / 2, y + layout.titleSize * 0.84);
     y += layout.titleSize * 1.12;
   }
-  y += 14;
+  y += Math.round(14 * Math.min(s, 1.3));
 
   const isGreen = badgeTone === 'green';
   drawPill(
@@ -362,15 +388,15 @@ function drawBronzeHeader(
     badgeText,
     width / 2,
     y,
-    font(27, '800'),
+    font(pillPx, '800'),
     isGreen ? '#E8F5E9' : '#EFE4CC',
     isGreen ? '#81C784' : '#C5A467',
     isGreen ? '#15803D' : '#6D5029',
-    34,
-    54,
+    pillPadX,
+    pillH,
     2.5
   );
-  y += 54 + 22;
+  y += pillH + pillGap;
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
@@ -378,48 +404,48 @@ function drawBronzeHeader(
     const colonIdx = layout.propLine.indexOf(':');
     const lbl = layout.propLine.slice(0, colonIdx + 1) + ' ';
     const val = layout.propLine.slice(colonIdx + 2);
-    ctx.font = font(30, '400');
+    ctx.font = font(propPx, '400');
     const lw = ctx.measureText(lbl).width;
-    ctx.font = font(30, '700');
+    ctx.font = font(propPx, '700');
     const vw = ctx.measureText(val).width;
     let sx = width / 2 - (lw + vw) / 2;
     ctx.textAlign = 'left';
-    ctx.font = font(30, '400');
+    ctx.font = font(propPx, '400');
     ctx.fillStyle = '#4E473D';
-    ctx.fillText(lbl, sx, y + 28);
+    ctx.fillText(lbl, sx, y + Math.round(propPx * 0.92));
     sx += lw;
-    ctx.font = font(30, '700');
+    ctx.font = font(propPx, '700');
     ctx.fillStyle = '#1B1A18';
-    ctx.fillText(val, sx, y + 28);
-    y += 42;
+    ctx.fillText(val, sx, y + Math.round(propPx * 0.92));
+    y += propLineH;
   }
   if (layout.addrLines.length > 0) {
     ctx.textAlign = 'center';
-    ctx.font = font(29, '400');
+    ctx.font = font(infoPx, '400');
     ctx.fillStyle = '#4E473D';
     for (const ln of layout.addrLines) {
-      ctx.fillText(ln, width / 2, y + 28);
-      y += 38;
+      ctx.fillText(ln, width / 2, y + Math.round(infoPx * 0.94));
+      y += infoLineH;
     }
-    y += 6;
+    y += Math.round(6 * Math.min(s, 1.3));
   }
   if (layout.phoneLine) {
     ctx.textAlign = 'center';
-    ctx.font = font(29, '400');
+    ctx.font = font(infoPx, '400');
     ctx.fillStyle = '#4E473D';
-    ctx.fillText(layout.phoneLine, width / 2, y + 28);
-    y += 38;
+    ctx.fillText(layout.phoneLine, width / 2, y + Math.round(infoPx * 0.94));
+    y += infoLineH;
   }
-  y += 14;
+  y += Math.round(14 * Math.min(s, 1.25));
 
   ctx.strokeStyle = '#8B6B3F';
-  ctx.lineWidth = 4;
+  ctx.lineWidth = s > 1 ? 5 : 4;
   ctx.beginPath();
   ctx.moveTo(contentMargin, y);
   ctx.lineTo(width - contentMargin, y);
   ctx.stroke();
 
-  return y + 24;
+  return y + Math.round(24 * Math.min(s, 1.1));
 }
 
 // =====================================================================
@@ -436,24 +462,24 @@ function renderSizingTicket(
   const probe = makeCanvas(width, 200).ctx;
 
   const prop = (p.proprietorName || proprietorFallback || '').trim();
-  const header = measureBronzeHeader(probe, contentWidth, p.shopName, prop, p.shopAddress, p.shopPhone, false);
+  const header = measureBronzeHeader(probe, contentWidth, p.shopName, prop, p.shopAddress, p.shopPhone, false, 1.75);
 
-  // Meta Box (Left: Name, Phone, Address; Right: Card, Template, Date)
+  // Meta Box (Left: Name, Phone, Address; Right: Card, Template, Date) — scaled +0.5x (1.5x total)
   const metaPadH = 26;
-  const metaPadV = 18;
+  const metaPadV = 22;
   const metaGap = 28;
   const metaInnerW = contentWidth - metaPadH * 2;
   const metaLeftW = Math.floor(metaInnerW * 0.48);
   const metaRightW = metaInnerW - metaGap - metaLeftW;
-  const lblFont = font(34, '700');
-  const valFont = font(36, '700');
-  const valNormFont = font(34, '500');
-  const metaLineH = 48;
+  const lblFont = font(48, '700');
+  const valFont = font(50, '700');
+  const valNormFont = font(48, '500');
+  const metaLineH = 66;
 
   const leftBlocks: Array<{ rows: Array<Array<{ text: string; isLabel: boolean }>>; vFont: string }> = [
     {
-      rows: measureLabelValue(probe, 'Name', (p.customer.name || 'GENERAL CUSTOMER').toUpperCase(), lblFont, font(38, '800'), metaLeftW),
-      vFont: font(38, '800'),
+      rows: measureLabelValue(probe, 'Name', (p.customer.name || 'GENERAL CUSTOMER').toUpperCase(), lblFont, font(54, '800'), metaLeftW),
+      vFont: font(54, '800'),
     },
   ];
   if (p.customer.phone?.trim()) {
@@ -485,16 +511,16 @@ function renderSizingTicket(
     });
   }
   rightBlocks.push({
-    rows: measureLabelValue(probe, 'Date', fmtSlashDateTime(p.measurement.date), lblFont, font(32, '700'), metaRightW),
-    vFont: font(32, '700'),
+    rows: measureLabelValue(probe, 'Date', fmtSlashDateTime(p.measurement.date), lblFont, font(44, '700'), metaRightW),
+    vFont: font(44, '700'),
     vColor: '#1B1A18',
   });
 
-  const leftH = leftBlocks.reduce((s, b) => s + b.rows.length * metaLineH, 0) + Math.max(0, leftBlocks.length - 1) * 6;
-  const rightH = rightBlocks.reduce((s, b) => s + b.rows.length * metaLineH, 0) + Math.max(0, rightBlocks.length - 1) * 6;
+  const leftH = leftBlocks.reduce((s, b) => s + b.rows.length * metaLineH, 0) + Math.max(0, leftBlocks.length - 1) * 8;
+  const rightH = rightBlocks.reduce((s, b) => s + b.rows.length * metaLineH, 0) + Math.max(0, rightBlocks.length - 1) * 8;
   const metaBoxH = metaPadV * 2 + Math.max(leftH, rightH);
 
-  // Measurements & Style Demands (2x larger for instant cutting-table readability)
+  // Measurements & Style Demands (reduced 1x from 2x for balanced proportion)
   const liveVals = p.values.filter((v) => !v.isDeleted && v.fieldId !== GLOBAL_NOTES_FIELD_ID);
   const meas = liveVals
     .filter((v) => !v.isDemand)
@@ -509,24 +535,24 @@ function renderSizingTicket(
 
   const twoCols = meas.length > 0 && demands.length > 0;
   const gridPadH = 22;
-  const gridPadV = 20;
+  const gridPadV = 22;
   const colGap = 36;
   const colInnerW = twoCols ? Math.floor((contentWidth - gridPadH * 2 - colGap) / 2) : contentWidth - gridPadH * 2;
-  const rowLabelPx = 68;
-  const rowValPx = 72;
+  const rowLabelPx = 48;
+  const rowValPx = 52;
   const rowFont = font(rowLabelPx, '600');
   const rowValFont = font(rowValPx, '800');
-  const rowHeight = 118;
-  const colHeaderH = 92;
+  const rowHeight = 86;
+  const colHeaderH = 76;
 
   const rowCountMax = twoCols ? Math.max(meas.length, demands.length) : Math.max(1, meas.length + demands.length);
   const gridH = gridPadV * 2 + colHeaderH + rowCountMax * rowHeight;
 
   // Additional Notes
   const globalNote = p.values.find((v) => !v.isDeleted && v.fieldId === GLOBAL_NOTES_FIELD_ID)?.value?.trim() || '';
-  probe.font = font(52, '500');
+  probe.font = font(44, '500');
   const noteLines = globalNote ? wrapText(probe, globalNote, contentWidth - 52) : [];
-  const noteBoxH = globalNote ? 20 + 40 + 10 + noteLines.length * 64 + 18 : 0;
+  const noteBoxH = globalNote ? 20 + 36 + 10 + noteLines.length * 54 + 18 : 0;
 
   // Footer
   const footerLeftW = Math.floor(contentWidth * 0.64);
@@ -540,7 +566,7 @@ function renderSizingTicket(
 
   const totalH =
     cardMargin +
-    18 +
+    header.topRibbonH +
     header.headerHeight +
     20 +
     metaBoxH +
@@ -573,13 +599,13 @@ function renderSizingTicket(
   let ly = y + metaPadV;
   for (const b of leftBlocks) {
     ly = drawLabelValueRows(ctx, b.rows, contentMargin + metaPadH, ly, metaLineH, lblFont, b.vFont, '#8B6B3F', '#1B1A18', 'left');
-    ly += 6;
+    ly += 8;
   }
   let ry = y + metaPadV;
   const rightEdge = width - contentMargin - metaPadH;
   for (const b of rightBlocks) {
     ry = drawLabelValueRows(ctx, b.rows, rightEdge, ry, metaLineH, lblFont, b.vFont, '#8B6B3F', b.vColor, 'right');
-    ry += 6;
+    ry += 8;
   }
   y += metaBoxH + 20;
 
@@ -603,45 +629,45 @@ function renderSizingTicket(
     // Scaled geometric icon + header
     let hx = startX;
     ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.8;
     if (iconKind === 'ruler') {
-      ctx.strokeRect(hx, topY + 12, 30, 20);
+      ctx.strokeRect(hx, topY + 10, 26, 17);
       ctx.beginPath();
-      ctx.moveTo(hx + 10, topY + 12);
-      ctx.lineTo(hx + 10, topY + 22);
-      ctx.moveTo(hx + 20, topY + 12);
-      ctx.lineTo(hx + 20, topY + 22);
+      ctx.moveTo(hx + 8, topY + 10);
+      ctx.lineTo(hx + 8, topY + 19);
+      ctx.moveTo(hx + 17, topY + 10);
+      ctx.lineTo(hx + 17, topY + 19);
       ctx.stroke();
-      hx += 42;
+      hx += 36;
     } else {
       ctx.beginPath();
-      ctx.moveTo(hx + 3, topY + 32);
-      ctx.lineTo(hx + 26, topY + 9);
-      ctx.moveTo(hx + 8, topY + 9);
-      ctx.lineTo(hx + 26, topY + 27);
+      ctx.moveTo(hx + 3, topY + 26);
+      ctx.lineTo(hx + 22, topY + 7);
+      ctx.moveTo(hx + 7, topY + 7);
+      ctx.lineTo(hx + 22, topY + 22);
       ctx.stroke();
-      hx += 40;
+      hx += 35;
     }
 
-    ctx.font = font(46, '800');
+    ctx.font = font(38, '800');
     ctx.fillStyle = accentHex;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(title, hx, topY + 38);
+    ctx.fillText(title, hx, topY + 32);
 
-    const lineY = topY + 64;
+    const lineY = topY + 54;
     ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(startX, lineY);
     ctx.lineTo(startX + colW, lineY);
     ctx.stroke();
 
     // Measure dot width once and anchor values compactly (keeping halved dotted gap)
-    ctx.font = font(48, '400');
+    ctx.font = font(36, '400');
     const oneDotW = Math.max(3, ctx.measureText('.').width);
 
-    const compactGap = 52;
+    const compactGap = 48;
     let maxValW = 0;
     let maxLblW = 0;
     for (const row of rows) {
@@ -650,23 +676,23 @@ function renderSizingTicket(
       ctx.font = rowFont;
       maxLblW = Math.max(maxLblW, ctx.measureText(row.label).width);
     }
-    const maxAllowedVal = colW * 0.42;
+    const maxAllowedVal = colW * 0.40;
     const clampedMaxVal = Math.min(maxValW, maxAllowedVal);
     const maxAllowedLabel = Math.max(120, colW - clampedMaxVal - compactGap);
     const clampedMaxLbl = Math.min(maxLblW, maxAllowedLabel);
     const rowSpanW = twoCols
-      ? Math.min(colW, Math.max(clampedMaxLbl + compactGap + clampedMaxVal, colW * 0.72))
-      : Math.min(colW, Math.max(clampedMaxLbl + compactGap + clampedMaxVal, colW * 0.54));
+      ? Math.min(colW, Math.max(clampedMaxLbl + compactGap + clampedMaxVal, colW * 0.68))
+      : Math.min(colW, Math.max(clampedMaxLbl + compactGap + clampedMaxVal, colW * 0.50));
     const valRightX = startX + rowSpanW;
 
     let cy = topY + colHeaderH;
     rows.forEach((row, idx) => {
-      const baseY = cy + 80;
+      const baseY = cy + 58;
 
       // Auto-fit value font only if extraordinarily wide
       let vPx = rowValPx;
       ctx.font = font(vPx, '800');
-      while (vPx > 40 && ctx.measureText(row.value).width > maxAllowedVal) {
+      while (vPx > 32 && ctx.measureText(row.value).width > maxAllowedVal) {
         vPx -= 2;
         ctx.font = font(vPx, '800');
       }
@@ -679,7 +705,7 @@ function renderSizingTicket(
       const maxLabelW = Math.max(100, rowSpanW - valW - compactGap);
       let lPx = rowLabelPx;
       ctx.font = font(lPx, '600');
-      while (lPx > 42 && ctx.measureText(row.label).width > maxLabelW) {
+      while (lPx > 32 && ctx.measureText(row.label).width > maxLabelW) {
         lPx -= 2;
         ctx.font = font(lPx, '600');
       }
@@ -695,11 +721,11 @@ function renderSizingTicket(
       ctx.fillText(labelText, startX, baseY);
       const lblW = ctx.measureText(labelText).width;
 
-      const dotsStart = startX + lblW + 12;
-      const dotsEnd = valRightX - valW - 14;
+      const dotsStart = startX + lblW + 10;
+      const dotsEnd = valRightX - valW - 12;
       const avail = dotsEnd - dotsStart;
       if (avail > oneDotW * 2) {
-        ctx.font = font(48, '400');
+        ctx.font = font(36, '400');
         ctx.fillStyle = '#9C8F78';
         ctx.textAlign = 'left';
         const dotCount = Math.max(2, Math.floor(avail / oneDotW));
@@ -709,7 +735,7 @@ function renderSizingTicket(
       cy += rowHeight;
       if (idx < rows.length - 1) {
         ctx.strokeStyle = '#E5DAC2';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(startX, cy);
         ctx.lineTo(startX + colW, cy);
@@ -719,15 +745,15 @@ function renderSizingTicket(
   };
 
   if (meas.length === 0 && demands.length === 0) {
-    ctx.font = font(42, '500');
+    ctx.font = font(36, '500');
     ctx.fillStyle = '#726B5F';
     ctx.textAlign = 'center';
-    ctx.fillText('No saved measurements recorded.', width / 2, y + gridH / 2 + 14);
+    ctx.fillText('No saved measurements recorded.', width / 2, y + gridH / 2 + 12);
   } else if (twoCols) {
     drawMetricColumn(contentMargin + gridPadH, y + gridPadV, colInnerW, 'MEASUREMENTS', 'ruler', meas, '#8B6B3F');
     const divX = contentMargin + gridPadH + colInnerW + colGap / 2;
     ctx.strokeStyle = '#D5C8AE';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(divX, y + gridPadV);
     ctx.lineTo(divX, y + gridH - gridPadV);
@@ -745,16 +771,16 @@ function renderSizingTicket(
   if (noteBoxH > 0) {
     y += 18;
     drawRoundRect(ctx, contentMargin, y, contentWidth, noteBoxH, 16, '#FAF6EC', '#DFD5C0', 2.5);
-    ctx.font = font(32, '800');
+    ctx.font = font(30, '800');
     ctx.fillStyle = '#8B6B3F';
     ctx.textAlign = 'left';
-    ctx.fillText('ADDITIONAL NOTES', contentMargin + 26, y + 48);
-    ctx.font = font(52, '500');
+    ctx.fillText('ADDITIONAL NOTES', contentMargin + 26, y + 46);
+    ctx.font = font(44, '500');
     ctx.fillStyle = '#1B1A18';
-    let ny = y + 114;
+    let ny = y + 104;
     for (const ln of noteLines) {
       ctx.fillText(ln, contentMargin + 26, ny);
-      ny += 64;
+      ny += 54;
     }
     y += noteBoxH;
   }
