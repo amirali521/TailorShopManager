@@ -168,11 +168,11 @@ html, body, #root, * {
   display: none;
 }
 
-/* Print Styles for receipts, sizing tickets, and B2B statements */
+/* Print Styles for receipts, sizing tickets, and B2B statements (Quarter Letter: 4.25in x 5.5in) */
 @media print {
   @page {
     size: auto;
-    margin: 8mm;
+    margin: 5mm;
   }
 
   html,
@@ -197,21 +197,21 @@ html, body, #root, * {
     display: block !important;
     position: static !important;
     width: 100% !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
     padding: 0 !important;
     background: #ffffff !important;
-    text-align: center !important;
+    text-align: left !important;
   }
 
   .tsm-print-portal .tsm-print-img {
     display: block !important;
-    width: 100% !important;
-    max-width: 194mm !important;
+    width: auto !important;
     height: auto !important;
-    max-height: 262mm !important;
+    max-width: 98mm !important;
+    max-height: 130mm !important;
     object-fit: contain !important;
-    object-position: top center !important;
-    margin: 0 auto !important;
+    object-position: top left !important;
+    margin: 0 !important;
     border-radius: 0 !important;
     break-inside: avoid !important;
     page-break-inside: avoid !important;
