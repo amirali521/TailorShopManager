@@ -464,57 +464,111 @@ function renderSizingTicket(
   const prop = (p.proprietorName || proprietorFallback || '').trim();
   const header = measureBronzeHeader(probe, contentWidth, p.shopName, prop, p.shopAddress, p.shopPhone, false, 1.75);
 
-  // Meta Box (Left: Name, Phone, Address; Right: Card, Template, Date) — scaled +0.5x (1.5x total)
+  // Meta Box (Left: Name, Phone, Address; Right: Card, Template, Date)
+  // Auto-sizes columns & font uniformly so labels stay with values on single crisp lines
   const metaPadH = 26;
   const metaPadV = 22;
-  const metaGap = 28;
+  const metaGap = 36;
   const metaInnerW = contentWidth - metaPadH * 2;
-  const metaLeftW = Math.floor(metaInnerW * 0.48);
-  const metaRightW = metaInnerW - metaGap - metaLeftW;
-  const lblFont = font(48, '700');
-  const valFont = font(50, '700');
-  const valNormFont = font(48, '500');
-  const metaLineH = 66;
+  const metaAvailW = metaInnerW - metaGap;
 
-  const leftBlocks: Array<{ rows: Array<Array<{ text: string; isLabel: boolean }>>; vFont: string }> = [
+  interface MetaItem {
+    label: string;
+    value: string;
+    lPx: number;
+    vPx: number;
+    vWeight: '400' | '500' | '600' | '700' | '800';
+    vColor: string;
+  }
+  const leftItems: MetaItem[] = [
     {
-      rows: measureLabelValue(probe, 'Name', (p.customer.name || 'GENERAL CUSTOMER').toUpperCase(), lblFont, font(54, '800'), metaLeftW),
-      vFont: font(54, '800'),
+      label: 'Name',
+      value: (p.customer.name || 'GENERAL CUSTOMER').toUpperCase(),
+      lPx: 46,
+      vPx: 50,
+      vWeight: '800',
+      vColor: '#1B1A18',
     },
   ];
   if (p.customer.phone?.trim()) {
-    leftBlocks.push({
-      rows: measureLabelValue(probe, 'Phone', p.customer.phone.trim(), lblFont, valNormFont, metaLeftW),
-      vFont: valNormFont,
-    });
+    leftItems.push({ label: 'Phone', value: p.customer.phone.trim(), lPx: 46, vPx: 46, vWeight: '500', vColor: '#1B1A18' });
   }
   if (p.customer.address?.trim()) {
-    leftBlocks.push({
-      rows: measureLabelValue(probe, 'Address', p.customer.address.trim().toUpperCase(), lblFont, valFont, metaLeftW),
-      vFont: valFont,
+    leftItems.push({
+      label: 'Address',
+      value: p.customer.address.trim().toUpperCase(),
+      lPx: 46,
+      vPx: 46,
+      vWeight: '700',
+      vColor: '#1B1A18',
     });
   }
 
   const cardLabel = (p.measurement.title || p.measurement.templateName || 'PRIMARY').trim();
-  const rightBlocks: Array<{ rows: Array<Array<{ text: string; isLabel: boolean }>>; vFont: string; vColor: string }> = [
-    {
-      rows: measureLabelValue(probe, 'Card', cardLabel, lblFont, valFont, metaRightW),
-      vFont: valFont,
-      vColor: '#7A592B',
-    },
+  const rightItems: MetaItem[] = [
+    { label: 'Card', value: cardLabel, lPx: 46, vPx: 46, vWeight: '700', vColor: '#7A592B' },
   ];
   if (p.measurement.templateName?.trim()) {
-    rightBlocks.push({
-      rows: measureLabelValue(probe, 'Template', p.measurement.templateName.trim(), lblFont, valFont, metaRightW),
-      vFont: valFont,
+    rightItems.push({
+      label: 'Template',
+      value: p.measurement.templateName.trim(),
+      lPx: 46,
+      vPx: 46,
+      vWeight: '700',
       vColor: '#1B1A18',
     });
   }
-  rightBlocks.push({
-    rows: measureLabelValue(probe, 'Date', fmtSlashDateTime(p.measurement.date), lblFont, font(44, '700'), metaRightW),
-    vFont: font(44, '700'),
+  rightItems.push({
+    label: 'Date',
+    value: fmtSlashDateTime(p.measurement.date),
+    lPx: 44,
+    vPx: 42,
+    vWeight: '700',
     vColor: '#1B1A18',
   });
+
+  const measureItemsWidth = (items: MetaItem[], scale: number): number => {
+    let maxW = 0;
+    for (const it of items) {
+      probe.font = font(Math.round(it.lPx * scale), '700');
+      const lw = probe.measureText(`${it.label}: `).width;
+      probe.font = font(Math.round(it.vPx * scale), it.vWeight);
+      const vw = probe.measureText(it.value).width;
+      maxW = Math.max(maxW, lw + vw + 4);
+    }
+    return maxW;
+  };
+
+  let metaScale = 1;
+  let natLeft = measureItemsWidth(leftItems, 1);
+  let natRight = measureItemsWidth(rightItems, 1);
+  if (natLeft + natRight > metaAvailW) {
+    metaScale = Math.max(0.72, metaAvailW / (natLeft + natRight));
+    natLeft = measureItemsWidth(leftItems, metaScale);
+    natRight = measureItemsWidth(rightItems, metaScale);
+  }
+
+  const metaLeftW =
+    natLeft + natRight <= metaAvailW
+      ? Math.ceil(natLeft + (metaAvailW - natLeft - natRight) * 0.5)
+      : Math.floor((natLeft / Math.max(1, natLeft + natRight)) * metaAvailW);
+  const metaRightW = metaAvailW - metaLeftW;
+  const metaLineH = Math.round(64 * metaScale);
+
+  const buildMetaBlocks = (items: MetaItem[], maxW: number) =>
+    items.map((it) => {
+      const lFont = font(Math.round(it.lPx * metaScale), '700');
+      const vFont = font(Math.round(it.vPx * metaScale), it.vWeight);
+      return {
+        rows: measureLabelValue(probe, it.label, it.value, lFont, vFont, maxW),
+        lFont,
+        vFont,
+        vColor: it.vColor,
+      };
+    });
+
+  const leftBlocks = buildMetaBlocks(leftItems, metaLeftW);
+  const rightBlocks = buildMetaBlocks(rightItems, metaRightW);
 
   const leftH = leftBlocks.reduce((s, b) => s + b.rows.length * metaLineH, 0) + Math.max(0, leftBlocks.length - 1) * 8;
   const rightH = rightBlocks.reduce((s, b) => s + b.rows.length * metaLineH, 0) + Math.max(0, rightBlocks.length - 1) * 8;
@@ -598,13 +652,13 @@ function renderSizingTicket(
   drawRoundRect(ctx, contentMargin, y, contentWidth, metaBoxH, 18, '#FAF6EC', '#E3D8C2', 2.5);
   let ly = y + metaPadV;
   for (const b of leftBlocks) {
-    ly = drawLabelValueRows(ctx, b.rows, contentMargin + metaPadH, ly, metaLineH, lblFont, b.vFont, '#8B6B3F', '#1B1A18', 'left');
+    ly = drawLabelValueRows(ctx, b.rows, contentMargin + metaPadH, ly, metaLineH, b.lFont, b.vFont, '#8B6B3F', b.vColor, 'left');
     ly += 8;
   }
   let ry = y + metaPadV;
   const rightEdge = width - contentMargin - metaPadH;
   for (const b of rightBlocks) {
-    ry = drawLabelValueRows(ctx, b.rows, rightEdge, ry, metaLineH, lblFont, b.vFont, '#8B6B3F', b.vColor, 'right');
+    ry = drawLabelValueRows(ctx, b.rows, rightEdge, ry, metaLineH, b.lFont, b.vFont, '#8B6B3F', b.vColor, 'right');
     ry += 8;
   }
   y += metaBoxH + 20;
