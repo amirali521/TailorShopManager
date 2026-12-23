@@ -1834,7 +1834,7 @@ export const CustomersPage: React.FC = () => {
                         {!isSubUser && hasPendingDebt && (
                           <span
                             title="Pending balance due"
-                            className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[var(--tsm-error)] ring-2 ring-[var(--tsm-surface)]"
+                            className="md:hidden absolute -top-0.5 -right-0.5 w-1.5 h-1.5 rounded-full bg-[var(--tsm-error)] ring-1 ring-[var(--tsm-surface)]"
                           />
                         )}
                       </div>
