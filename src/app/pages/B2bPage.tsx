@@ -10,6 +10,7 @@ import {
   Package,
   FileText,
   Sparkles,
+  UserPlus,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -26,14 +27,17 @@ import {
   computeB2bRunningBalances,
   deleteB2bCatalogItem,
   deleteB2bEntry,
+  deleteCustomBuyer,
   loadStarterCatalogItems,
   saveB2bCatalogItem,
   saveB2bOrderEntry,
   saveB2bPaymentEntry,
+  saveCustomBuyer,
 } from '../services/b2bService';
-import { fetchPartnerProfile } from '../services/authService';
+import { fetchPartnerProfile, setB2bEnabled } from '../services/authService';
 import type {
   B2bCatalogItem,
+  B2bCustomBuyer,
   B2bLedgerEntry,
   B2bLineItem,
   B2bPartnerProfile,
@@ -42,6 +46,7 @@ import {
   b2bPartnerIdFor,
   b2bPartnerNameFor,
   getB2bSummaryText,
+  isCustomB2bBuyerId,
 } from '../types/models';
 import {
   CompactButton,
@@ -56,6 +61,7 @@ import { ReceiptModal, type ReceiptPayload } from '../components/ReceiptModal';
 export const B2bPage: React.FC = () => {
   const {
     user,
+    profile,
     activeOwnerId,
     ownerShopName,
     ownerDisplayName,
@@ -63,10 +69,13 @@ export const B2bPage: React.FC = () => {
     b2bPermission,
     b2bLinks,
     b2bCatalog,
+    b2bCustomBuyers,
     b2bInvitesSent,
     sellerEntries,
     buyerEntries,
     inventory,
+    pendingB2bPartner,
+    setPendingB2bPartner,
     showToast,
   } = useApp();
 
@@ -111,8 +120,170 @@ export const B2bPage: React.FC = () => {
   const [delBusy, setDelBusy] = useState(false);
   const [receipt, setReceipt] = useState<ReceiptPayload | null>(null);
 
+  // Private custom buyer modal state
+  const [buyerModal, setBuyerModal] = useState<{ open: boolean; editing: B2bCustomBuyer | null }>({
+    open: false,
+    editing: null,
+  });
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerPhone, setBuyerPhone] = useState('');
+  const [buyerBusy, setBuyerBusy] = useState(false);
+  const [delBuyer, setDelBuyer] = useState<B2bCustomBuyer | null>(null);
+  const [delBuyerBusy, setDelBuyerBusy] = useState(false);
+
   const canAdd = !isSubUser || b2bPermission === 'ADD_ONLY' || b2bPermission === 'ADD_AND_EDIT';
   const canEdit = !isSubUser || b2bPermission === 'ADD_AND_EDIT';
+
+  const customBuyersById = useMemo(() => {
+    const map = new Map<string, B2bCustomBuyer>();
+    b2bCustomBuyers.forEach((b) => map.set(b.id, b));
+    return map;
+  }, [b2bCustomBuyers]);
+
+  // Honor cross-tab deep-link from Inventory -> Record
+  React.useEffect(() => {
+    if (pendingB2bPartner) {
+      setSelectedPartner(pendingB2bPartner);
+      setPendingB2bPartner(null);
+    }
+  }, [pendingB2bPartner, setPendingB2bPartner]);
+
+  const mergedPartners = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; isCustom: boolean; phone: string }>();
+    b2bLinks.forEach((link) => {
+      const pId = b2bPartnerIdFor(link, activeOwnerId).trim();
+      const pName = b2bPartnerNameFor(link, activeOwnerId).trim();
+      if (pId && pId !== activeOwnerId) {
+        map.set(pId, { id: pId, name: pName || 'Partner Shop', isCustom: false, phone: '' });
+      }
+    });
+    b2bCustomBuyers.forEach((buyer) => {
+      const bId = buyer.id.trim();
+      if (bId && bId !== activeOwnerId) {
+        map.set(bId, {
+          id: bId,
+          name: buyer.name.trim() || 'Private Buyer',
+          isCustom: true,
+          phone: buyer.phone || '',
+        });
+      }
+    });
+    sellerEntries.forEach((entry) => {
+      const pId = (entry.buyerId || '').trim();
+      if (pId && pId !== activeOwnerId && !map.has(pId)) {
+        map.set(pId, {
+          id: pId,
+          name: (entry.buyerName || '').trim() || 'Partner Shop',
+          isCustom: isCustomB2bBuyerId(pId),
+          phone: '',
+        });
+      }
+    });
+    return Array.from(map.values());
+  }, [b2bLinks, b2bCustomBuyers, sellerEntries, activeOwnerId]);
+
+  const openAddBuyer = () => {
+    setBuyerName('');
+    setBuyerPhone('');
+    setBuyerModal({ open: true, editing: null });
+  };
+
+  const openEditBuyer = (buyer: B2bCustomBuyer) => {
+    setBuyerName(buyer.name);
+    setBuyerPhone(buyer.phone || '');
+    setBuyerModal({ open: true, editing: buyer });
+  };
+
+  const handleSaveBuyer = async () => {
+    if (!buyerName.trim() || buyerBusy) return;
+    setBuyerBusy(true);
+    try {
+      const saved = await saveCustomBuyer({
+        ownerId: activeOwnerId,
+        name: buyerName,
+        phone: buyerPhone,
+        existing: buyerModal.editing,
+        isSubUser,
+        b2bPermission,
+        isB2bCurrentlyEnabled: Boolean(profile?.b2bEnabled),
+      });
+      if (saved && buyerModal.editing && selectedPartner?.id === saved.id) {
+        setSelectedPartner({ id: saved.id, name: saved.name, isReadOnlyBuyer: false });
+      }
+      showToast(buyerModal.editing ? 'Private buyer updated' : 'Private buyer added');
+      setBuyerModal({ open: false, editing: null });
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to save buyer');
+    } finally {
+      setBuyerBusy(false);
+    }
+  };
+
+  const renderBuyerModals = () => {
+    const delEntryCount = delBuyer ? sellerEntries.filter((e) => e.buyerId === delBuyer.id).length : 0;
+    return (
+      <>
+        <ModalSheet
+          open={buyerModal.open}
+          onClose={() => !buyerBusy && setBuyerModal({ open: false, editing: null })}
+          title={buyerModal.editing ? 'Edit Private B2B Buyer' : 'Add Private B2B Buyer'}
+          subtitle="No invite needed. Visible only to you and your B2B helpers."
+          maxWidth="max-w-sm"
+          footer={
+            <>
+              <CompactButton variant="outlined" onClick={() => setBuyerModal({ open: false, editing: null })} disabled={buyerBusy}>
+                Cancel
+              </CompactButton>
+              <CompactButton variant="teal" disabled={!buyerName.trim() || buyerBusy} onClick={() => void handleSaveBuyer()}>
+                {buyerBusy ? 'Saving...' : 'Save Buyer'}
+              </CompactButton>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <CompactInput label="Buyer or Shop Name" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} placeholder="e.g., Ali Fabrics" />
+            <CompactInput label="Phone Number (optional)" value={buyerPhone} onChange={(e) => setBuyerPhone(e.target.value)} placeholder="e.g., 03001234567" />
+          </div>
+        </ModalSheet>
+
+        <ConfirmDialog
+          open={Boolean(delBuyer)}
+          title="Delete Buyer?"
+          message={
+            delBuyer
+              ? delEntryCount > 0
+                ? `Delete ${delBuyer.name} and all ${delEntryCount} private B2B entr${delEntryCount === 1 ? 'y' : 'ies'} linked to them? Linked inventory stock will be restored.`
+                : `Delete private buyer ${delBuyer.name}?`
+              : ''
+          }
+          confirmLabel="Delete"
+          busy={delBuyerBusy}
+          onCancel={() => setDelBuyer(null)}
+          onConfirm={async () => {
+            if (!delBuyer) return;
+            setDelBuyerBusy(true);
+            try {
+              await deleteCustomBuyer({
+                ownerId: activeOwnerId,
+                buyerId: delBuyer.id,
+                deleteEntries: delEntryCount > 0,
+                isSubUser,
+                b2bPermission,
+                inventoryItems: inventory,
+              });
+              if (selectedPartner?.id === delBuyer.id) setSelectedPartner(null);
+              showToast('Buyer deleted');
+              setDelBuyer(null);
+            } catch (e) {
+              showToast(e instanceof Error ? e.message : 'Failed to delete buyer');
+            } finally {
+              setDelBuyerBusy(false);
+            }
+          }}
+        />
+      </>
+    );
+  };
 
   // Pending sent invites (owner only)
   const pendingSentInvites = useMemo(
@@ -137,9 +308,23 @@ export const B2bPage: React.FC = () => {
     const sellerUid = selectedPartner.isReadOnlyBuyer ? selectedPartner.id : activeOwnerId;
     const buyerUid = selectedPartner.isReadOnlyBuyer ? (user?.uid || activeOwnerId) : selectedPartner.id;
 
+    const resolveProfile = async (uid: string, fallback: string): Promise<B2bPartnerProfile> => {
+      if (isCustomB2bBuyerId(uid)) {
+        const custom = customBuyersById.get(uid);
+        return {
+          uid,
+          shopName: custom?.name || fallback,
+          proprietorName: '',
+          phone: custom?.phone || '',
+          address: '',
+        };
+      }
+      return fetchPartnerProfile(uid, fallback);
+    };
+
     const [sellerProfile, buyerProfile]: [B2bPartnerProfile, B2bPartnerProfile] = await Promise.all([
-      fetchPartnerProfile(sellerUid, selectedPartner.isReadOnlyBuyer ? selectedPartner.name : ownerShopName),
-      fetchPartnerProfile(buyerUid, selectedPartner.isReadOnlyBuyer ? ownerShopName : selectedPartner.name),
+      resolveProfile(sellerUid, selectedPartner.isReadOnlyBuyer ? selectedPartner.name : ownerShopName),
+      resolveProfile(buyerUid, selectedPartner.isReadOnlyBuyer ? ownerShopName : selectedPartner.name),
     ]);
 
     if (mode === 'SINGLE' && entry) {
@@ -209,6 +394,10 @@ export const B2bPage: React.FC = () => {
     const effectiveSupplyPaid =
       sPayMode === 'FULL' ? supplyTotal : sPayMode === 'PENDING' ? 0 : Math.min(supplyTotal, Math.max(0, Number(sPaid) || 0));
 
+    const isCustomBuyer = !selectedPartner.isReadOnlyBuyer && isCustomB2bBuyerId(selectedPartner.id);
+    const customBuyerObj = customBuyersById.get(selectedPartner.id);
+    const displayPartnerName = isCustomBuyer && customBuyerObj ? customBuyerObj.name : selectedPartner.name;
+
     return (
       <div className="space-y-2.5 animate-tsm-in">
         {/* Teal Header + Statement */}
@@ -223,17 +412,67 @@ export const B2bPage: React.FC = () => {
             </button>
             <div className="min-w-0">
               <div className="tsm-font-display text-sm font-bold truncate text-[var(--tsm-on-surface)]">
-                {selectedPartner.name}
+                {displayPartnerName}
               </div>
-              <div className="text-[10px] text-[var(--tsm-b2b-teal)] font-medium">
-                {selectedPartner.isReadOnlyBuyer ? 'Purchase History (Read-Only)' : 'B2B Customer Account'}
+              <div className="text-[10px] text-[var(--tsm-b2b-teal)] font-medium truncate">
+                {selectedPartner.isReadOnlyBuyer
+                  ? 'Purchase History (Read-Only)'
+                  : isCustomBuyer && customBuyerObj?.phone
+                  ? `Private Buyer • ${customBuyerObj.phone}`
+                  : isCustomBuyer
+                  ? 'Private Buyer (Only visible to you)'
+                  : 'B2B Customer Account'}
               </div>
             </div>
           </div>
-          <CompactButton variant="teal" size="xs" onClick={() => void openReceiptFor('STATEMENT')}>
-            <FileText className="w-3 h-3" />
-            <span>Statement</span>
-          </CompactButton>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {isCustomBuyer && canEdit && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openEditBuyer(
+                      customBuyerObj || {
+                        id: selectedPartner.id,
+                        ownerId: activeOwnerId,
+                        name: displayPartnerName,
+                        phone: '',
+                        createdAt: 0,
+                        updatedAt: 0,
+                      }
+                    )
+                  }
+                  aria-label="Edit private buyer"
+                  className="w-7 h-7 rounded-lg bg-[var(--tsm-surface)] text-[var(--tsm-b2b-teal)] flex items-center justify-center cursor-pointer"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDelBuyer(
+                      customBuyerObj || {
+                        id: selectedPartner.id,
+                        ownerId: activeOwnerId,
+                        name: displayPartnerName,
+                        phone: '',
+                        createdAt: 0,
+                        updatedAt: 0,
+                      }
+                    )
+                  }
+                  aria-label="Delete private buyer"
+                  className="w-7 h-7 rounded-lg bg-[var(--tsm-error-container)] text-[var(--tsm-error)] flex items-center justify-center cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </>
+            )}
+            <CompactButton variant="teal" size="xs" onClick={() => void openReceiptFor('STATEMENT')}>
+              <FileText className="w-3 h-3" />
+              <span>Statement</span>
+            </CompactButton>
+          </div>
         </div>
 
         {/* Slim 3-Column Summary Strip (ZERO P&L, ZERO currency signs) */}
@@ -482,7 +721,7 @@ export const B2bPage: React.FC = () => {
                       sellerId: activeOwnerId,
                       sellerName: ownerShopName,
                       buyerId: selectedPartner.id,
-                      buyerName: selectedPartner.name,
+                      buyerName: displayPartnerName,
                       items: sItems,
                       paidAmount: effectiveSupplyPaid,
                       note: sNote,
@@ -712,7 +951,7 @@ export const B2bPage: React.FC = () => {
                       sellerId: activeOwnerId,
                       sellerName: ownerShopName,
                       buyerId: selectedPartner.id,
-                      buyerName: selectedPartner.name,
+                      buyerName: displayPartnerName,
                       amount: Number(pAmt) || 0,
                       note: pNote,
                       createdAt: pDate ? new Date(pDate).getTime() : Date.now(),
@@ -768,6 +1007,7 @@ export const B2bPage: React.FC = () => {
         />
 
         <ReceiptModal open={Boolean(receipt)} onClose={() => setReceipt(null)} payload={receipt} onToast={showToast} />
+        {renderBuyerModals()}
       </div>
     );
   }
@@ -781,11 +1021,50 @@ export const B2bPage: React.FC = () => {
     <div className="space-y-2.5 md:space-y-4 animate-tsm-in">
       {/* Teal Banner + Tabs Row */}
       <div className="rounded-xl md:rounded-2xl tsm-grad-teal p-3 md:px-5 md:py-4 text-white flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
-        <div>
-          <div className="tsm-font-display text-base md:text-xl font-bold">B2B Material Ledger</div>
-          <div className="text-[10px] md:text-xs opacity-90">Separate from Customer Ledger &amp; Stock</div>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <div className="tsm-font-display text-base md:text-xl font-bold">B2B Material Ledger</div>
+            <div className="text-[10px] md:text-xs opacity-90">
+              {isSubUser
+                ? 'Helper Access • Private buyers & linked partners'
+                : profile?.b2bEnabled
+                ? 'Private buyers & linked B2B partners'
+                : 'Seller Mode OFF • Tap Add Buyer or turn ON'}
+            </div>
+          </div>
+          {!isSubUser && (
+            <button
+              type="button"
+              onClick={() =>
+                void setB2bEnabled(activeOwnerId, !profile?.b2bEnabled, isSubUser)
+                  .then(() => showToast(!profile?.b2bEnabled ? 'Seller Mode ON' : 'Seller Mode OFF'))
+                  .catch((e) => showToast(e instanceof Error ? e.message : 'Unable to update Seller Mode'))
+              }
+              aria-label="Toggle Seller Mode"
+              className={`md:hidden h-7 px-2.5 rounded-full text-[10px] font-bold cursor-pointer border border-white/30 ${
+                profile?.b2bEnabled ? 'bg-white text-[var(--tsm-b2b-teal)]' : 'bg-white/15 text-white'
+              }`}
+            >
+              {profile?.b2bEnabled ? 'ON' : 'OFF'}
+            </button>
+          )}
         </div>
         <div className="hidden md:flex items-center gap-1.5 shrink-0">
+          {!isSubUser && (
+            <button
+              type="button"
+              onClick={() =>
+                void setB2bEnabled(activeOwnerId, !profile?.b2bEnabled, isSubUser)
+                  .then(() => showToast(!profile?.b2bEnabled ? 'Seller Mode ON' : 'Seller Mode OFF'))
+                  .catch((e) => showToast(e instanceof Error ? e.message : 'Unable to update Seller Mode'))
+              }
+              className={`h-8 px-3 rounded-lg text-[11px] font-bold cursor-pointer border border-white/25 mr-1 ${
+                profile?.b2bEnabled ? 'bg-emerald-200/25 text-white' : 'bg-black/20 text-white/90'
+              }`}
+            >
+              Seller Mode: {profile?.b2bEnabled ? 'ON' : 'OFF'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setTab('partners')}
@@ -793,7 +1072,7 @@ export const B2bPage: React.FC = () => {
               tab === 'partners' ? 'bg-white text-[var(--tsm-b2b-teal)] shadow-sm' : 'bg-white/15 text-white hover:bg-white/25'
             }`}
           >
-            Partners ({b2bLinks.length})
+            Partners ({mergedPartners.length})
           </button>
           <button
             type="button"
@@ -820,7 +1099,7 @@ export const B2bPage: React.FC = () => {
 
       {/* Mobile-only Tabs */}
       <div className="md:hidden flex items-center gap-1.5 overflow-x-auto">
-        <FilterPill24 active={tab === 'partners'} tone="teal" label={`Partners (${b2bLinks.length})`} onClick={() => setTab('partners')} />
+        <FilterPill24 active={tab === 'partners'} tone="teal" label={`Partners (${mergedPartners.length})`} onClick={() => setTab('partners')} />
         <FilterPill24 active={tab === 'items'} tone="teal" label={`Items (${b2bCatalog.length})`} onClick={() => setTab('items')} />
         {!isSubUser && (
           <FilterPill24 active={tab === 'purchases'} tone="teal" label={`Purchases (${buyerGroups.length})`} onClick={() => setTab('purchases')} />
@@ -872,30 +1151,66 @@ export const B2bPage: React.FC = () => {
             </div>
           )}
 
-          {b2bLinks.length === 0 ? (
+          {(!isSubUser || canAdd) && (
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <span className="text-[11px] font-bold uppercase text-[var(--tsm-on-surface-variant)]">
+                Buyers &amp; Partners
+              </span>
+              <CompactButton variant="teal" size="sm" onClick={openAddBuyer}>
+                <UserPlus className="w-3.5 h-3.5" />
+                <span>Add Buyer</span>
+              </CompactButton>
+            </div>
+          )}
+
+          {mergedPartners.length === 0 ? (
             <EmptyState
               icon={<Handshake className="w-5 h-5" />}
               title="No B2B Partners Linked"
-              subtitle="Open Chat and send a B2B Partner Request to connect shops for material billing."
+              subtitle={
+                isSubUser
+                  ? 'Partners linked or added by the shop owner appear here once available.'
+                  : 'Add a private buyer (name & phone only, no invite needed) or Request B2B in Chat to link a partner.'
+              }
+              action={
+                !isSubUser || canAdd ? (
+                  <CompactButton variant="teal" size="sm" onClick={openAddBuyer}>
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>Add Private Buyer</span>
+                  </CompactButton>
+                ) : undefined
+              }
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-3">
-              {b2bLinks.map((link) => {
-                const pId = b2bPartnerIdFor(link, activeOwnerId);
-                const pName = b2bPartnerNameFor(link, activeOwnerId);
-                const due = Math.max(
-                  0,
-                  sellerEntries.filter((e) => e.buyerId === pId).reduce((s, e) => s + e.balanceDelta, 0)
-                );
+              {mergedPartners.map((partner) => {
+                const pEntries = sellerEntries.filter((e) => e.buyerId === partner.id);
+                const pSupplied = pEntries
+                  .filter((e) => e.entryType === 'ORDER')
+                  .reduce((s, e) => s + e.totalAmount, 0);
+                const due = Math.max(0, pEntries.reduce((s, e) => s + e.balanceDelta, 0));
                 return (
                   <div
-                    key={link.id}
-                    onClick={() => setSelectedPartner({ id: pId, name: pName, isReadOnlyBuyer: false })}
+                    key={partner.id}
+                    onClick={() => setSelectedPartner({ id: partner.id, name: partner.name, isReadOnlyBuyer: false })}
                     className="rounded-xl md:rounded-2xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] px-3 md:p-4 py-2.5 flex items-center justify-between gap-2 cursor-pointer hover:border-[var(--tsm-b2b-teal)] transition"
                   >
                     <div className="min-w-0">
-                      <div className="text-xs md:text-sm font-bold truncate">{pName}</div>
-                      <div className="text-[10px] md:text-[11px] text-[var(--tsm-on-surface-variant)]">Open ledger ›</div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs md:text-sm font-bold truncate">{partner.name}</span>
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--tsm-b2b-tint)] text-[var(--tsm-b2b-teal)] text-[9px] font-bold">
+                          B2B
+                        </span>
+                        {partner.isCustom && (
+                          <span className="px-1.5 py-0.5 rounded bg-[var(--tsm-secondary-container)] text-[var(--tsm-on-surface)] text-[9px] font-bold">
+                            Private
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[10px] md:text-[11px] text-[var(--tsm-on-surface-variant)] truncate tabular-nums">
+                        {partner.phone ? `${partner.phone} • ` : ''}
+                        {pEntries.length} entries • {formatCompactAmount(pSupplied)}
+                      </div>
                     </div>
                     <span
                       className={`px-2.5 py-1 rounded-full text-[10px] font-bold tabular-nums shrink-0 ${
@@ -1065,6 +1380,7 @@ export const B2bPage: React.FC = () => {
           <CompactInput label="Default Price" type="number" value={catPrice} onChange={(e) => setCatPrice(e.target.value)} />
         </div>
       </ModalSheet>
+      {renderBuyerModals()}
     </div>
   );
 };

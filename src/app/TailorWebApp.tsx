@@ -10,7 +10,15 @@ import { ConfirmDialog } from './components/CompactUI';
 import { requestAccountDeletion, signOutAccount } from './services/authService';
 
 const TailorWebAppInner: React.FC = () => {
-  const { authReady, user, isSubUser, showToast } = useApp();
+  const {
+    authReady,
+    user,
+    isSubUser,
+    isB2bVisible,
+    setPendingOpenCustomerLedger,
+    setPendingB2bPartner,
+    showToast,
+  } = useApp();
   const [activeTab, setActiveTab] = useState<MainTab>('customers');
   const [activeControlTab, setActiveControlTab] = useState<ControlTab>('brand');
   const [showDeleteAccount, setShowDeleteAccount] = useState(false);
@@ -42,7 +50,23 @@ const TailorWebAppInner: React.FC = () => {
       onOpenDeleteAccount={() => setShowDeleteAccount(true)}
     >
       {activeTab === 'customers' && <CustomersPage />}
-      {activeTab === 'inventory' && <InventoryPage />}
+      {activeTab === 'inventory' && (
+        <InventoryPage
+          onOpenCustomerLedger={(customerId) => {
+            setPendingOpenCustomerLedger(customerId);
+            setActiveTab('customers');
+          }}
+          onOpenB2bPartnerLedger={(partnerId, partnerName) => {
+            if (!isB2bVisible) {
+              showToast('B2B Ledger tab is unavailable');
+              return;
+            }
+            setPendingB2bPartner({ id: partnerId, name: partnerName, isReadOnlyBuyer: false });
+            setActiveControlTab('b2b');
+            setActiveTab('profile');
+          }}
+        />
+      )}
       {activeTab === 'templates' && <TemplatesPage />}
       {activeTab === 'profile' && (
         <ProfilePage

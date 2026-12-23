@@ -329,6 +329,21 @@ export interface B2bPartnerProfile {
   address: string;
 }
 
+export const B2B_CUSTOM_BUYER_PREFIX = 'custom_';
+
+export function isCustomB2bBuyerId(id: string): boolean {
+  return (id || '').trim().startsWith(B2B_CUSTOM_BUYER_PREFIX);
+}
+
+export interface B2bCustomBuyer {
+  id: string;
+  ownerId: string;
+  name: string;
+  phone: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface HelperInvite {
   id: string;
   ownerId: string;

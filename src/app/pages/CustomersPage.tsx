@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   Plus,
@@ -49,6 +49,7 @@ import {
   type CreateOrderLine,
   type Customer,
   type CustomerMeasurement,
+  type LedgerRecord,
   type MeasurementField,
   type OrderRecord,
   type OrderStatus,
@@ -83,13 +84,36 @@ export const CustomersPage: React.FC = () => {
     ledgers,
     orders,
     payments,
+    pendingOpenCustomerLedger,
+    setPendingOpenCustomerLedger,
     showToast,
   } = useApp();
 
+  type CustomerSortOption = 'NAME_AZ' | 'NAME_ZA' | 'PENDING_DEBT' | 'DATE_NEWEST' | 'DATE_OLDEST';
   const [search, setSearch] = useState('');
-  const [sortMode, setSortMode] = useState<'new' | 'name'>('new');
+  const [sortMode, setSortMode] = useState<CustomerSortOption>(() => {
+    try {
+      const saved = localStorage.getItem('customer_sort_option_v2') as CustomerSortOption | null;
+      if (saved && ['NAME_AZ', 'NAME_ZA', 'PENDING_DEBT', 'DATE_NEWEST', 'DATE_OLDEST'].includes(saved)) {
+        return saved;
+      }
+    } catch {
+      // ignore
+    }
+    return 'NAME_AZ';
+  });
+  const [showSortMenu, setShowSortMenu] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showLedger, setShowLedger] = useState(false);
+
+  // Honor cross-tab deep-link from Inventory -> Record
+  useEffect(() => {
+    if (pendingOpenCustomerLedger) {
+      setSelectedId(pendingOpenCustomerLedger);
+      setShowLedger(true);
+      setPendingOpenCustomerLedger(null);
+    }
+  }, [pendingOpenCustomerLedger, setPendingOpenCustomerLedger]);
 
   // Add/Edit Customer modal
   const [custModal, setCustModal] = useState<{ open: boolean; editing: Customer | null }>({ open: false, editing: null });
@@ -166,17 +190,45 @@ export const CustomersPage: React.FC = () => {
   // Ledger statement filter
   const [ledgerPeriod, setLedgerPeriod] = useState<PeriodFilter>('ALL');
 
+  const debtByCustomerId = useMemo(() => {
+    const latest = new Map<string, LedgerRecord>();
+    ledgers.forEach((l) => {
+      if (l.isDeleted) return;
+      const prev = latest.get(l.customerId);
+      if (!prev || (l.updatedAt || 0) >= (prev.updatedAt || 0)) {
+        latest.set(l.customerId, l);
+      }
+    });
+    const map = new Map<string, number>();
+    latest.forEach((l, cid) => map.set(cid, l.pendingDebt || 0));
+    return map;
+  }, [ledgers]);
+
   const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = customers.filter((c) => {
       if (!q) return true;
       return `${c.name} ${c.phone} ${c.address}`.toLowerCase().includes(q);
     });
-    if (sortMode === 'name') {
-      return [...list].sort((a, b) => a.name.localeCompare(b.name));
+    switch (sortMode) {
+      case 'NAME_AZ':
+        return [...list].sort((a, b) => a.name.trim().toLowerCase().localeCompare(b.name.trim().toLowerCase()));
+      case 'NAME_ZA':
+        return [...list].sort((a, b) => b.name.trim().toLowerCase().localeCompare(a.name.trim().toLowerCase()));
+      case 'PENDING_DEBT':
+        if (isSubUser) {
+          return [...list].sort((a, b) => a.name.trim().toLowerCase().localeCompare(b.name.trim().toLowerCase()));
+        }
+        return list
+          .filter((c) => (debtByCustomerId.get(c.id) || 0) > 0.01)
+          .sort((a, b) => (debtByCustomerId.get(b.id) || 0) - (debtByCustomerId.get(a.id) || 0));
+      case 'DATE_OLDEST':
+        return [...list].sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+      case 'DATE_NEWEST':
+      default:
+        return [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
     }
-    return [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  }, [customers, search, sortMode]);
+  }, [customers, search, sortMode, debtByCustomerId, isSubUser]);
 
   const selectedCustomer = useMemo(
     () => customers.find((c) => c.id === selectedId) || null,
@@ -1675,35 +1727,95 @@ export const CustomersPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center justify-between gap-2 shrink-0 relative">
             <h2 className="tsm-font-display text-lg font-bold">Client Directory</h2>
-            <button
-              type="button"
-              onClick={() => setSortMode((s) => (s === 'new' ? 'name' : 'new'))}
-              className="h-6 px-2.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[10px] font-bold cursor-pointer tabular-nums"
-            >
-              {filteredCustomers.length} Clients | {sortMode === 'new' ? 'New ▾' : 'A-Z ▾'}
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setShowSortMenu((v) => !v)}
+                className="h-6 px-2.5 rounded-full bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] text-[10px] font-bold cursor-pointer tabular-nums"
+              >
+                {!search.trim() && sortMode !== 'PENDING_DEBT'
+                  ? `${customers.length} Clients`
+                  : `${filteredCustomers.length}/${customers.length}`}{' '}
+                |{' '}
+                {sortMode === 'NAME_AZ'
+                  ? 'A–Z ▾'
+                  : sortMode === 'NAME_ZA'
+                  ? 'Z–A ▾'
+                  : sortMode === 'PENDING_DEBT'
+                  ? 'Due ▾'
+                  : sortMode === 'DATE_OLDEST'
+                  ? 'Old ▾'
+                  : 'New ▾'}
+              </button>
+              {showSortMenu && (
+                <>
+                  <div className="fixed inset-0 z-20" onClick={() => setShowSortMenu(false)} />
+                  <div className="absolute right-0 mt-1 w-44 rounded-xl bg-[var(--tsm-surface)] border border-[var(--tsm-outline-variant)] shadow-xl z-30 py-1 text-xs">
+                    {([
+                      ['NAME_AZ', 'Name: A to Z'],
+                      ['NAME_ZA', 'Name: Z to A'],
+                      ...(!isSubUser ? [['PENDING_DEBT', 'Pending Debt'] as [CustomerSortOption, string]] : []),
+                      ['DATE_NEWEST', 'Date: Newest First'],
+                      ['DATE_OLDEST', 'Date: Oldest First'],
+                    ] as Array<[CustomerSortOption, string]>).map(([opt, label]) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => {
+                          setSortMode(opt);
+                          try {
+                            localStorage.setItem('customer_sort_option_v2', opt);
+                          } catch {
+                            // ignore
+                          }
+                          setShowSortMenu(false);
+                        }}
+                        className={`w-full px-3 py-1.5 text-left flex items-center justify-between cursor-pointer hover:bg-[var(--tsm-primary-container)]/40 ${
+                          sortMode === opt
+                            ? 'font-bold text-[var(--tsm-primary)]'
+                            : opt === 'PENDING_DEBT'
+                            ? 'text-[var(--tsm-error)] font-medium'
+                            : 'text-[var(--tsm-on-surface)]'
+                        }`}
+                      >
+                        <span>{label}</span>
+                        {sortMode === opt && <span>✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
 
           <div className="md:flex-1 md:overflow-y-auto md:pr-1 space-y-2">
             {filteredCustomers.length === 0 ? (
-              <EmptyState
-                icon={<Users className="w-5 h-5" />}
-                title="No Tailoring Customers"
-                subtitle="Tap '+ Customer' to create customer profiles, ledger accounts, and bespoke measurement cards."
-                action={
-                  <CompactButton variant="gold" onClick={openAddCustomer}>
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Customer</span>
-                  </CompactButton>
-                }
-              />
+              sortMode === 'PENDING_DEBT' && !search.trim() ? (
+                <EmptyState
+                  icon={<Users className="w-5 h-5" />}
+                  title="No Pending Debt"
+                  subtitle="All customers have cleared their pending balances."
+                />
+              ) : (
+                <EmptyState
+                  icon={<Users className="w-5 h-5" />}
+                  title="No Tailoring Customers"
+                  subtitle="Tap '+ Customer' to create customer profiles, ledger accounts, and bespoke measurement cards."
+                  action={
+                    <CompactButton variant="gold" onClick={openAddCustomer}>
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Customer</span>
+                    </CompactButton>
+                  }
+                />
+              )
             ) : (
               filteredCustomers.map((c) => {
                 const active = selectedId === c.id;
-                const cLedger = !isSubUser ? ledgers.find((l) => !l.isDeleted && l.customerId === c.id) : null;
-                const cDue = cLedger?.pendingDebt || 0;
+                const cDue = debtByCustomerId.get(c.id) || 0;
+                const hasPendingDebt = cDue > 0.01;
                 return (
                   <div
                     key={c.id}
@@ -1715,8 +1827,16 @@ export const CustomersPage: React.FC = () => {
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className={`w-10 h-10 rounded-xl font-bold text-xs flex items-center justify-center shrink-0 ${active ? 'tsm-grad-gold text-white' : 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)]'}`}>
-                        {getInitials(c.name)}
+                      <div className="relative shrink-0">
+                        <div className={`w-10 h-10 rounded-xl font-bold text-xs flex items-center justify-center ${active ? 'tsm-grad-gold text-white' : 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)]'}`}>
+                          {getInitials(c.name)}
+                        </div>
+                        {!isSubUser && hasPendingDebt && (
+                          <span
+                            title="Pending balance due"
+                            className="absolute -top-0.5 -right-0.5 w-3 h-3 rounded-full bg-[var(--tsm-error)] ring-2 ring-[var(--tsm-surface)]"
+                          />
+                        )}
                       </div>
                       <div className="min-w-0">
                         <div className="text-xs font-bold truncate" dir="auto">{c.name}</div>

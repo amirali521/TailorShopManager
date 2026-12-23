@@ -7,6 +7,7 @@ import type {
   AllowedHelper,
   AppNotification,
   B2bCatalogItem,
+  B2bCustomBuyer,
   B2bInvite,
   B2bLedgerEntry,
   B2bLink,
@@ -81,6 +82,7 @@ interface AppContextValue {
   employeeWork: EmployeeWorkRecord[];
   employeePayments: EmployeePaymentRecord[];
   b2bCatalog: B2bCatalogItem[];
+  b2bCustomBuyers: B2bCustomBuyer[];
   allowedHelpers: AllowedHelper[];
 
   // Cross-shop collections
@@ -96,6 +98,12 @@ interface AppContextValue {
   blockedUids: Set<string>;
   blockedByUids: Set<string>;
   matchedContacts: MatchedContact[];
+
+  // Cross-tab deep links (e.g. from Inventory -> Record)
+  pendingOpenCustomerLedger: string | null;
+  setPendingOpenCustomerLedger: (customerId: string | null) => void;
+  pendingB2bPartner: { id: string; name: string; isReadOnlyBuyer: boolean } | null;
+  setPendingB2bPartner: (partner: { id: string; name: string; isReadOnlyBuyer: boolean } | null) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -161,6 +169,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [employeeWork, setEmployeeWork] = useState<EmployeeWorkRecord[]>([]);
   const [employeePayments, setEmployeePayments] = useState<EmployeePaymentRecord[]>([]);
   const [b2bCatalog, setB2bCatalog] = useState<B2bCatalogItem[]>([]);
+  const [b2bCustomBuyers, setB2bCustomBuyers] = useState<B2bCustomBuyer[]>([]);
   const [allowedHelpers, setAllowedHelpers] = useState<AllowedHelper[]>([]);
 
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -174,6 +183,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [blockedUids, setBlockedUids] = useState<Set<string>>(new Set());
   const [blockedByUids, setBlockedByUids] = useState<Set<string>>(new Set());
   const [matchedContacts, setMatchedContacts] = useState<MatchedContact[]>([]);
+  const [pendingOpenCustomerLedger, setPendingOpenCustomerLedger] = useState<string | null>(null);
+  const [pendingB2bPartner, setPendingB2bPartner] = useState<{ id: string; name: string; isReadOnlyBuyer: boolean } | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -252,6 +263,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setEmployeeWork([]);
         setEmployeePayments([]);
         setB2bCatalog([]);
+        setB2bCustomBuyers([]);
         setAllowedHelpers([]);
         setNotifications([]);
         setB2bLinks([]);
@@ -264,6 +276,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setBlockedUids(new Set());
         setBlockedByUids(new Set());
         setMatchedContacts([]);
+        setPendingOpenCustomerLedger(null);
+        setPendingB2bPartner(null);
       }
     });
     return () => unsub();
@@ -495,6 +509,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     );
 
     unsubs.push(
+      onSnapshot(collection(db, 'users', ownerId, 'b2b_custom_buyers'), (snap) => {
+        const list: B2bCustomBuyer[] = [];
+        snap.forEach((d) => {
+          const raw = d.data() as Partial<B2bCustomBuyer>;
+          const id = (raw.id || d.id || '').trim();
+          const name = (raw.name || '').trim();
+          if (!id || !name) return;
+          list.push({
+            id,
+            ownerId: (raw.ownerId || ownerId).trim(),
+            name,
+            phone: (raw.phone || '').trim(),
+            createdAt: typeof raw.createdAt === 'number' ? raw.createdAt : 0,
+            updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
+          });
+        });
+        list.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+        setB2bCustomBuyers(list);
+      }, () => {})
+    );
+
+    unsubs.push(
       onSnapshot(collection(db, 'users', ownerId, 'allowed_helpers'), (snap) => {
         const list: AllowedHelper[] = [];
         snap.forEach((d) => {
@@ -583,8 +619,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (isSubUser) {
       return b2bPermission === 'ADD_ONLY' || b2bPermission === 'ADD_AND_EDIT';
     }
-    return Boolean(profile?.b2bEnabled || b2bLinks.length > 0 || buyerEntries.length > 0);
-  }, [isSubUser, b2bPermission, profile?.b2bEnabled, b2bLinks.length, buyerEntries.length]);
+    return Boolean(
+      profile?.b2bEnabled ||
+        b2bLinks.length > 0 ||
+        buyerEntries.length > 0 ||
+        sellerEntries.length > 0 ||
+        b2bCustomBuyers.length > 0
+    );
+  }, [
+    isSubUser,
+    b2bPermission,
+    profile?.b2bEnabled,
+    b2bLinks.length,
+    buyerEntries.length,
+    sellerEntries.length,
+    b2bCustomBuyers.length,
+  ]);
 
   const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
 
@@ -627,6 +677,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     employeeWork,
     employeePayments,
     b2bCatalog,
+    b2bCustomBuyers,
     allowedHelpers,
     notifications,
     unreadCount,
@@ -640,6 +691,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     blockedUids,
     blockedByUids,
     matchedContacts,
+    pendingOpenCustomerLedger,
+    setPendingOpenCustomerLedger,
+    pendingB2bPartner,
+    setPendingB2bPartner,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

@@ -5,6 +5,7 @@ import { runGuarded } from '../firebase/guards';
 import type {
   AccessPermission,
   B2bCatalogItem,
+  B2bCustomBuyer,
   B2bInvite,
   B2bLedgerEntry,
   B2bLineItem,
@@ -12,7 +13,7 @@ import type {
   B2bPaymentStatus,
   InventoryItem,
 } from '../types/models';
-import { getPairId } from '../types/models';
+import { B2B_CUSTOM_BUYER_PREFIX, getPairId, isCustomB2bBuyerId } from '../types/models';
 import { sendNotification } from './notificationService';
 
 export const STARTER_B2B_ITEMS: Array<{ name: string; defaultPrice: number }> = [
@@ -66,6 +67,109 @@ export async function saveB2bCatalogItem(
 export async function deleteB2bCatalogItem(ownerId: string, itemId: string): Promise<void> {
   await runGuarded(`b2b_item_del_${itemId}`, async () => {
     await deleteDoc(doc(db, 'users', ownerId, 'b2b_items', itemId));
+  });
+}
+
+export async function saveCustomBuyer(params: {
+  ownerId: string;
+  name: string;
+  phone: string;
+  existing?: B2bCustomBuyer | null;
+  isSubUser: boolean;
+  b2bPermission?: AccessPermission;
+  isB2bCurrentlyEnabled?: boolean;
+}): Promise<B2bCustomBuyer | null> {
+  if (params.isSubUser) {
+    if (params.existing && params.b2bPermission !== 'ADD_AND_EDIT') {
+      throw new Error('You do not have permission to edit buyers.');
+    }
+    if (!params.existing && params.b2bPermission !== 'ADD_ONLY' && params.b2bPermission !== 'ADD_AND_EDIT') {
+      throw new Error('You do not have permission to add buyers.');
+    }
+  }
+  const cleanName = params.name.trim();
+  const cleanPhone = params.phone.trim();
+  if (!cleanName) throw new Error('Enter buyer name.');
+  const buyerId =
+    params.existing?.id && isCustomB2bBuyerId(params.existing.id)
+      ? params.existing.id
+      : `${B2B_CUSTOM_BUYER_PREFIX}${newId().replace(/-/g, '').slice(0, 16)}`;
+
+  return runGuarded(`save_custom_buyer_${buyerId}`, async () => {
+    const now = Date.now();
+    const payload: B2bCustomBuyer = {
+      id: buyerId,
+      ownerId: params.ownerId,
+      name: cleanName,
+      phone: cleanPhone,
+      createdAt: params.existing?.createdAt || now,
+      updatedAt: now,
+    };
+    await setDoc(doc(db, 'users', params.ownerId, 'b2b_custom_buyers', buyerId), payload, { merge: true });
+    if (!params.isSubUser && !params.isB2bCurrentlyEnabled) {
+      await setDoc(doc(db, 'users', params.ownerId), { b2bEnabled: true }, { merge: true });
+    }
+    return payload;
+  });
+}
+
+export async function deleteCustomBuyer(params: {
+  ownerId: string;
+  buyerId: string;
+  deleteEntries: boolean;
+  isSubUser: boolean;
+  b2bPermission?: AccessPermission;
+  inventoryItems: InventoryItem[];
+}): Promise<void> {
+  if (params.isSubUser && params.b2bPermission !== 'ADD_AND_EDIT') {
+    throw new Error('You do not have permission to delete buyers.');
+  }
+  const cleanId = params.buyerId.trim();
+  if (!isCustomB2bBuyerId(cleanId)) {
+    throw new Error('Only private buyers can be deleted here.');
+  }
+  await runGuarded(`del_custom_buyer_${cleanId}`, async () => {
+    if (params.deleteEntries) {
+      const q = query(
+        collection(db, 'b2b_entries'),
+        where('sellerId', '==', params.ownerId),
+        where('buyerId', '==', cleanId)
+      );
+      const snap = await getDocs(q);
+      const restore = new Map<string, number>();
+      snap.forEach((docSnap) => {
+        const d = docSnap.data() as B2bLedgerEntry;
+        if (d.entryType === 'ORDER') {
+          (d.items || []).forEach((line) => {
+            if (line.inventoryItemId && line.quantity > 0) {
+              restore.set(line.inventoryItemId, (restore.get(line.inventoryItemId) || 0) + line.quantity);
+            }
+          });
+        }
+      });
+      const docs = snap.docs;
+      for (let i = 0; i < docs.length; i += 400) {
+        const batch = writeBatch(db);
+        docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+        await batch.commit();
+      }
+      if (restore.size > 0) {
+        const now = Date.now();
+        const stockBatch = writeBatch(db);
+        restore.forEach((qtyBack, invId) => {
+          const inv = params.inventoryItems.find((x) => x.id === invId);
+          if (inv) {
+            stockBatch.set(
+              doc(db, 'users', params.ownerId, 'inventory_items', invId),
+              { stockQuantity: Math.max(0, inv.stockQuantity + Math.round(qtyBack)), updatedAt: now, isSynced: true },
+              { merge: true }
+            );
+          }
+        });
+        await stockBatch.commit();
+      }
+    }
+    await deleteDoc(doc(db, 'users', params.ownerId, 'b2b_custom_buyers', cleanId));
   });
 }
 
