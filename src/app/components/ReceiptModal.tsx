@@ -458,36 +458,36 @@ export const ReceiptModal: React.FC<{
   return (
     <>
       <div
-        className="no-print fixed inset-0 z-[120] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4 animate-tsm-in"
+        className="no-print fixed inset-0 z-[120] bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-2.5 sm:p-4 md:p-2 animate-tsm-in"
         onMouseDown={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
       >
         <div
-          className={`w-full max-w-2xl max-h-[92vh] rounded-3xl ${
+          className={`w-full max-w-2xl md:max-w-3xl xl:max-w-4xl max-h-[92vh] md:max-h-[96vh] rounded-3xl ${
             isB2b ? 'bg-[#F4F7F6] border-[#BFD8D4]' : 'bg-[#FCFAF4] border-[#DECFAF]'
           } text-[#181512] border shadow-2xl flex flex-col overflow-hidden`}
         >
           <div
-            className={`px-4 py-3 flex items-center justify-between gap-2 border-b ${
+            className={`px-4 py-3 md:py-2 flex items-center justify-between gap-2 border-b ${
               isB2b ? 'border-[#D4E6E3]' : 'border-[#E7DEC8]'
             } shrink-0`}
           >
-            <h3 className={`tsm-font-display text-lg font-bold truncate ${titleColorClass}`}>
+            <h3 className={`tsm-font-display text-lg md:text-[17px] leading-tight font-bold truncate ${titleColorClass}`}>
               {modalTitle}
             </h3>
             <button
               type="button"
               onClick={onClose}
-              className="w-8 h-8 rounded-full hover:bg-black/5 flex items-center justify-center cursor-pointer shrink-0"
+              className="w-8 h-8 md:w-7 md:h-7 rounded-full hover:bg-black/5 flex items-center justify-center cursor-pointer shrink-0"
               aria-label="Close"
             >
-              <X className="w-5 h-5 text-[#181512]" />
+              <X className="w-5 h-5 md:w-4 md:h-4 text-[#181512]" />
             </button>
           </div>
 
           <div
-            className={`flex-1 overflow-y-auto p-2.5 sm:p-3.5 flex items-start justify-center ${
+            className={`flex-1 min-h-0 overflow-y-auto p-2.5 sm:p-3.5 md:p-2.5 flex items-start md:items-center justify-center ${
               isB2b ? 'bg-[#EAF1F0]' : 'bg-[#EFE9DC]'
             }`}
           >
@@ -495,7 +495,7 @@ export const ReceiptModal: React.FC<{
               <img
                 src={previewUrl}
                 alt={modalTitle}
-                className="w-full h-auto block rounded-xl shadow-md select-none"
+                className="w-full h-auto md:w-auto md:max-w-full md:max-h-[calc(96vh-148px)] md:object-contain block rounded-xl shadow-md select-none"
               />
             ) : renderError ? (
               <div className="py-12 px-4 text-center text-sm text-[#C62828] font-medium">
@@ -510,15 +510,15 @@ export const ReceiptModal: React.FC<{
           </div>
 
           <div
-            className={`px-4 pt-2.5 pb-3 border-t ${
+            className={`px-4 pt-2.5 pb-3 md:pt-2 md:pb-2 border-t ${
               isB2b ? 'border-[#D4E6E3] bg-[#F4F7F6]' : 'border-[#E7DEC8] bg-[#FCFAF4]'
-            } shrink-0 space-y-2`}
+            } shrink-0 space-y-2 md:space-y-1`}
           >
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => void handleCopy()}
-                className={`h-10 rounded-xl ${copyBtnClass} text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer`}
+                className={`h-10 md:h-9 rounded-xl ${copyBtnClass} text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer`}
               >
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                 <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -527,7 +527,7 @@ export const ReceiptModal: React.FC<{
                 type="button"
                 disabled={sharingImage}
                 onClick={() => void handleShareImage()}
-                className={`h-10 rounded-xl bg-white border ${shareBtnClass} text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer disabled:opacity-60`}
+                className={`h-10 md:h-9 rounded-xl bg-white border ${shareBtnClass} text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer disabled:opacity-60`}
               >
                 {sharingImage ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4" />}
                 <span>{sharingImage ? 'Sharing...' : 'Share'}</span>
@@ -536,7 +536,7 @@ export const ReceiptModal: React.FC<{
                 type="button"
                 disabled={printing}
                 onClick={() => void handlePrint()}
-                className="h-10 rounded-xl bg-gradient-to-br from-[#2B4354] to-[#1D303D] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
+                className="h-10 md:h-9 rounded-xl bg-gradient-to-br from-[#2B4354] to-[#1D303D] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
               >
                 {printing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Printer className="w-4 h-4" />}
                 <span>{printing ? 'Preparing...' : 'Print'}</span>
@@ -546,7 +546,7 @@ export const ReceiptModal: React.FC<{
               <button
                 type="button"
                 onClick={onClose}
-                className={`text-xs font-semibold hover:underline bg-transparent border-0 p-1 cursor-pointer ${closeLinkClass}`}
+                className={`text-xs font-semibold hover:underline bg-transparent border-0 p-1 md:py-0.5 cursor-pointer ${closeLinkClass}`}
               >
                 Close Window
               </button>
