@@ -190,19 +190,28 @@ export const CustomersPage: React.FC = () => {
   // Ledger statement filter
   const [ledgerPeriod, setLedgerPeriod] = useState<PeriodFilter>('ALL');
 
-  const debtByCustomerId = useMemo(() => {
+  const activeCustomerIds = useMemo(
+    () => new Set(customers.filter((c) => !c.isDeleted).map((c) => c.id)),
+    [customers]
+  );
+
+  const latestLedgerByCustomerId = useMemo(() => {
     const latest = new Map<string, LedgerRecord>();
     ledgers.forEach((l) => {
-      if (l.isDeleted) return;
+      if (l.isDeleted || !activeCustomerIds.has(l.customerId)) return;
       const prev = latest.get(l.customerId);
       if (!prev || (l.updatedAt || 0) >= (prev.updatedAt || 0)) {
         latest.set(l.customerId, l);
       }
     });
+    return latest;
+  }, [ledgers, activeCustomerIds]);
+
+  const debtByCustomerId = useMemo(() => {
     const map = new Map<string, number>();
-    latest.forEach((l, cid) => map.set(cid, l.pendingDebt || 0));
+    latestLedgerByCustomerId.forEach((l, cid) => map.set(cid, l.pendingDebt || 0));
     return map;
-  }, [ledgers]);
+  }, [latestLedgerByCustomerId]);
 
   const filteredCustomers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -237,8 +246,8 @@ export const CustomersPage: React.FC = () => {
 
   const selectedLedger = useMemo(() => {
     if (!selectedCustomer) return null;
-    return ledgers.find((l) => !l.isDeleted && l.customerId === selectedCustomer.id) || null;
-  }, [ledgers, selectedCustomer]);
+    return latestLedgerByCustomerId.get(selectedCustomer.id) || null;
+  }, [latestLedgerByCustomerId, selectedCustomer]);
 
   const selectedMeasurements = useMemo(() => {
     if (!selectedCustomer) return [];
@@ -1691,13 +1700,14 @@ export const CustomersPage: React.FC = () => {
   const mobileShowingDetails = Boolean(selectedCustomer);
 
   // Desktop overview metrics shown when no customer is selected
-  const totalMeasCards = customerMeasurements.filter((m) => !m.isDeleted).length;
-  const totalClientsDue = ledgers
-    .filter((l) => !l.isDeleted && l.pendingDebt > 0)
+  const totalMeasCards = customerMeasurements.filter(
+    (m) => !m.isDeleted && activeCustomerIds.has(m.customerId)
+  ).length;
+  const activeLedgers: LedgerRecord[] = Array.from(latestLedgerByCustomerId.values());
+  const totalClientsDue = activeLedgers
+    .filter((l) => l.pendingDebt > 0.01)
     .reduce((s, l) => s + l.pendingDebt, 0);
-  const totalClientsPaid = ledgers
-    .filter((l) => !l.isDeleted)
-    .reduce((s, l) => s + (l.amountPaid || 0), 0);
+  const totalClientsPaid = activeLedgers.reduce((s, l) => s + (l.amountPaid || 0), 0);
 
   return (
     <div className="space-y-3">

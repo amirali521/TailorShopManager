@@ -674,8 +674,13 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
   }
 
   // ==================== STAFF STATION LIST (Owner) ====================
-  const allEarned = employeeWork.filter((w) => !w.isDeleted).reduce((s, w) => s + w.totalAmount, 0);
-  const allPaid = employeePayments.filter((p) => !p.isDeleted).reduce((s, p) => s + p.amount, 0);
+  const activeEmployeeIds = new Set(employees.filter((e) => !e.isDeleted).map((e) => e.id));
+  const allEarned = employeeWork
+    .filter((w) => !w.isDeleted && activeEmployeeIds.has(w.employeeId))
+    .reduce((s, w) => s + w.totalAmount, 0);
+  const allPaid = employeePayments
+    .filter((p) => !p.isDeleted && activeEmployeeIds.has(p.employeeId))
+    .reduce((s, p) => s + p.amount, 0);
   const allDue = allEarned - allPaid;
 
   return (

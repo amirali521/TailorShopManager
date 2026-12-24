@@ -108,12 +108,15 @@ function buildInventorySaleRecords(
       const matchedInv = invByName.get(cleanName.toLowerCase());
       if (!matchedInv) return;
 
+      const matchedCustomer = customersById.get(order.customerId);
+      if (!matchedCustomer) return;
+
       const qty = Math.max(1, Number(order.quantity) || 1);
       const unitPrice = Number(order.price) || 0;
       const totalSale = unitPrice * qty;
       const unitCost = matchedInv.purchasePrice || 0;
       const totalCost = unitCost * qty;
-      const customerName = (customersById.get(order.customerId)?.name || '').trim() || 'Customer';
+      const customerName = (matchedCustomer.name || '').trim() || 'Customer';
 
       records.push({
         id: `cust_${order.id}`,

@@ -67,8 +67,10 @@ export async function getOrCreateLedgerId(
   ownerId: string,
   customerId: string
 ): Promise<LedgerRecord> {
-  const existing = existingLedgers.find((l) => !l.isDeleted && l.customerId === customerId && l.userId === ownerId);
-  if (existing) return existing;
+  const matches = existingLedgers
+    .filter((l) => !l.isDeleted && l.customerId === customerId && l.userId === ownerId)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (matches.length > 0) return matches[0];
   const fresh: LedgerRecord = {
     id: newId(),
     userId: ownerId,
