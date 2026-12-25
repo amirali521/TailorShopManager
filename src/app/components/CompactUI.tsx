@@ -242,54 +242,108 @@ export const ConfirmDialog: React.FC<{
   </ModalSheet>
 );
 
-export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
-  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
-  const [showIOSGuide, setShowIOSGuide] = useState(false);
+export const PWAInstallButton: React.FC<{
+  compact?: boolean;
+  variant?: 'button' | 'menu';
+  label?: string;
+  onAction?: () => void;
+}> = ({ compact = false, variant = 'button', label, onAction }) => {
+  const { isInstallable, isInstalled, browserKind, install } = usePWAInstall();
+  const [showGuide, setShowGuide] = useState(false);
 
   if (isInstalled) return null;
 
-  if (isInstallable) {
-    return (
+  const displayLabel =
+    label ||
+    (variant === 'menu'
+      ? 'Install App'
+      : browserKind === 'ios'
+      ? 'Install iOS'
+      : 'Install App');
+
+  const handleClick = async () => {
+    if (isInstallable) {
+      const result = await install();
+      if (result === 'accepted') {
+        onAction?.();
+      } else if (result === 'unavailable') {
+        setShowGuide(true);
+      }
+      return;
+    }
+    setShowGuide(true);
+  };
+
+  const guideTitle =
+    browserKind === 'ios'
+      ? 'Install on iPhone / iPad'
+      : browserKind === 'safari-mac'
+      ? 'Install on Mac (Safari)'
+      : browserKind === 'firefox'
+      ? 'Install from Firefox'
+      : 'Install to Desktop';
+
+  const trigger =
+    variant === 'menu' ? (
+      <button
+        type="button"
+        onClick={() => void handleClick()}
+        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)] hover:bg-[var(--tsm-primary)] hover:text-white border border-[var(--tsm-primary)]/30 transition cursor-pointer whitespace-nowrap"
+      >
+        <Download className="w-4 h-4 shrink-0" />
+        <span>{displayLabel}</span>
+      </button>
+    ) : (
       <CompactButton
         variant="outlined"
         size={compact ? 'xs' : 'sm'}
-        onClick={() => void install()}
+        onClick={() => void handleClick()}
         className="border-[var(--tsm-primary)]/40 text-[var(--tsm-primary)]"
       >
         <Download className="w-3.5 h-3.5" />
-        <span>Install App</span>
+        <span>{displayLabel}</span>
       </CompactButton>
     );
-  }
 
-  if (isIOS) {
-    return (
-      <>
-        <CompactButton
-          variant="outlined"
-          size={compact ? 'xs' : 'sm'}
-          onClick={() => setShowIOSGuide(true)}
-          className="border-[var(--tsm-primary)]/40 text-[var(--tsm-primary)]"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Install iOS</span>
-        </CompactButton>
-        <ModalSheet
-          open={showIOSGuide}
-          onClose={() => setShowIOSGuide(false)}
-          title="Install on iPhone / iPad"
-          maxWidth="max-w-xs"
-          footer={<CompactButton onClick={() => setShowIOSGuide(false)}>Close</CompactButton>}
-        >
+  return (
+    <>
+      {trigger}
+      <ModalSheet
+        open={showGuide}
+        onClose={() => setShowGuide(false)}
+        title={guideTitle}
+        maxWidth="max-w-xs"
+        footer={<CompactButton onClick={() => setShowGuide(false)}>Got it</CompactButton>}
+      >
+        {browserKind === 'ios' ? (
           <p className="text-xs text-[var(--tsm-on-surface-variant)] leading-relaxed">
-            1. Tap the <strong>Share</strong> button in Safari toolbar.
+            1. Tap the <strong>Share</strong> button in Safari&apos;s toolbar.
             <br />
             2. Scroll down and tap <strong>Add to Home Screen</strong>.
           </p>
-        </ModalSheet>
-      </>
-    );
-  }
-
-  return null;
+        ) : browserKind === 'safari-mac' ? (
+          <p className="text-xs text-[var(--tsm-on-surface-variant)] leading-relaxed">
+            1. Open the <strong>File</strong> menu in Safari.
+            <br />
+            2. Click <strong>Add to Dock...</strong> to install TailorShopManager as a desktop app.
+          </p>
+        ) : browserKind === 'firefox' ? (
+          <p className="text-xs text-[var(--tsm-on-surface-variant)] leading-relaxed">
+            Firefox desktop doesn&apos;t support direct app installs. Open this site in{' '}
+            <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> and click{' '}
+            <strong>Install App</strong> to add it to your desktop.
+          </p>
+        ) : (
+          <p className="text-xs text-[var(--tsm-on-surface-variant)] leading-relaxed">
+            1. Look at the right side of your browser address bar and click the{' '}
+            <strong>Install</strong> icon (computer with arrow).
+            <br />
+            2. Or open the browser menu (<strong>⋮</strong>) &rarr;{' '}
+            <strong>Save and share</strong> / <strong>Apps</strong> &rarr;{' '}
+            <strong>Install TailorShopManager</strong>.
+          </p>
+        )}
+      </ModalSheet>
+    </>
+  );
 };

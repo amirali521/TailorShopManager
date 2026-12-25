@@ -256,16 +256,16 @@ export const AppShell: React.FC<AppShellProps> = ({
         </nav>
 
         <div className="p-3 border-t border-[var(--tsm-outline-variant)] space-y-2 shrink-0">
+          <PWAInstallButton variant="menu" label="Install Desktop App" />
           <div className="flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={toggleTheme}
-              className="h-7 px-2.5 rounded-lg border border-[var(--tsm-outline-variant)] bg-[var(--tsm-bg)] text-[11px] font-semibold flex items-center gap-1.5 hover:bg-[var(--tsm-surface-variant)] transition cursor-pointer"
+              className="w-full h-8 px-2.5 rounded-lg border border-[var(--tsm-outline-variant)] bg-[var(--tsm-bg)] text-[11px] font-semibold flex items-center justify-center gap-1.5 hover:bg-[var(--tsm-surface-variant)] transition cursor-pointer"
             >
               {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
-              <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+              <span>{theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>
             </button>
-            <PWAInstallButton compact />
           </div>
           {!isSubUser && user && (
             <button
@@ -432,8 +432,12 @@ export const AppShell: React.FC<AppShellProps> = ({
                   </button>
                 );
               })}
-              <div className="pt-2 px-2">
-                <PWAInstallButton compact />
+              <div className="pt-2 mt-2 border-t border-[var(--tsm-outline-variant)] px-0.5">
+                <PWAInstallButton
+                  variant="menu"
+                  label="Install App"
+                  onAction={() => setShowDrawer(false)}
+                />
               </div>
             </div>
 
