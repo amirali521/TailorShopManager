@@ -33,7 +33,7 @@ export default function PrivacyPage({ onBack }: PrivacyPageProps) {
               Privacy Policy &amp; Data Practices
             </h1>
             <p className="text-xs font-mono text-zinc-500">
-              TailorShopManager (com.tailorshopmanager.tsm &amp; Web App/PWA) &bull; Last Updated: December 21, 2026
+              TailorShopManager (com.tailorshopmanager.tsm &amp; Web App/PWA) &bull; Last Updated: December 25, 2026
             </p>
           </div>
 
@@ -118,10 +118,14 @@ export default function PrivacyPage({ onBack }: PrivacyPageProps) {
             <section className="space-y-3">
               <h3 className="font-serif text-lg font-bold text-[#1B1A18] flex items-center gap-2">
                 <span className="flex items-center justify-center w-6 h-6 rounded bg-[#8B6B3F]/10 text-[#8B6B3F] text-xs font-mono">04</span>
-                No Ad Trackers &amp; User-Initiated Sharing
+                Advertising (AdSense &amp; AdMob) &amp; User-Initiated Sharing
               </h3>
               <p className="text-sm leading-relaxed text-zinc-600">
-                We do not sell, rent, or transfer your shop records to advertising brokers. Receipts and sizing details are shared via WhatsApp, clipboard, system share, or printing only when you explicitly initiate those actions. Android notifications use Firebase Cloud Messaging strictly for workspace alerts (such as invites, B2B updates, and shared cards).
+                We do not sell, rent, or transfer your private customer measurements, phone numbers, or financial ledgers to advertisers or data brokers. To support free access, the web app and landing pages may display ads served by <strong>Google AdSense</strong> and the Android app may display ads served by <strong>Google AdMob</strong>. Google and its partners may use cookies or device identifiers to serve ads based on your visits to this and other websites. You can manage or opt out of personalized ads anytime via{' '}
+                <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer" className="text-[#8B6B3F] underline font-medium">Google Ad Settings</a>.
+              </p>
+              <p className="text-sm leading-relaxed text-zinc-600">
+                Receipts and sizing details are shared via WhatsApp, clipboard, system share, or printing only when you explicitly initiate those actions. Android notifications use Firebase Cloud Messaging strictly for workspace alerts (such as invites, B2B updates, and shared cards).
               </p>
             </section>
 

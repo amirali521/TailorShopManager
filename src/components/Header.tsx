@@ -22,6 +22,7 @@ export default function Header({ activeSection, onNavigate, onInstallClick }: He
   const navLinks = [
     { label: "Home", id: "home" },
     { label: "Features", id: "features" },
+    { label: "Guides & FAQ", id: "guides" },
     { label: "About Us", id: "about" },
     { label: "Privacy Policy", id: "privacy" },
     { label: "Contact Us", id: "contact" },
@@ -63,13 +64,13 @@ export default function Header({ activeSection, onNavigate, onInstallClick }: He
           </div>
 
           {/* Desktop Navigation */}
-          <nav id="desktop-nav" className="hidden lg:flex items-center gap-8">
+          <nav id="desktop-nav" className="hidden lg:flex items-center gap-5 xl:gap-7">
             {navLinks.map((link) => (
               <button
                 key={link.id}
                 id={`nav-link-${link.id}`}
                 onClick={() => handleLinkClick(link.id)}
-                className={`text-sm font-sans tracking-wide transition-colors relative py-1 cursor-pointer font-medium ${
+                className={`text-sm font-sans tracking-wide transition-colors relative py-1 cursor-pointer font-medium whitespace-nowrap ${
                   activeSection === link.id
                     ? "text-brand-gold"
                     : "text-brand-slate hover:text-brand-charcoal"

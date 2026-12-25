@@ -9,6 +9,8 @@ import Footer from "./components/Footer";
 import InteractiveDevice from "./components/InteractiveDevice";
 import PrivacyPage from "./components/PrivacyPage";
 import DeleteAccountPage from "./components/DeleteAccountPage";
+import TailorGuides from "./components/TailorGuides";
+import { AdSenseBanner } from "./app/components/AdSenseBanner";
 import TailorWebApp from "./app/TailorWebApp";
 import { Scissors, ShieldCheck, Download, Star, X, Check } from "lucide-react";
 
@@ -121,7 +123,7 @@ function SupportWebsite() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-brand-moss" />
-                  <span>Google Sign-In &bull; No Ad Trackers</span>
+                  <span>Google Sign-In &bull; Cloud Synced</span>
                 </div>
               </div>
             </div>
@@ -130,6 +132,8 @@ function SupportWebsite() {
       </section>
 
       <FeaturesList />
+      <AdSenseBanner className="py-4 bg-brand-cream border-b border-brand-gold/15" />
+      <TailorGuides />
       <AboutUs />
       <PrivacyPolicy onOpenFullPolicy={() => setView("privacy")} />
       <ContactUs />

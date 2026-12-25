@@ -26,9 +26,9 @@ export default function PrivacyPolicy({ onOpenFullPolicy }: PrivacyPolicyProps) 
     {
       id: "ads",
       icon: <EyeOff className="w-5 h-5 text-[#4F5D2F]" />,
-      title: "Zero Ad Brokers or Data Selling",
-      desc: "We never sell, rent, or trade your customer records, measurements, or ledgers to advertising brokers. Optional receipts and WhatsApp messages are sent only when you tap to share.",
-      fact: "No ad tracking SDKs. Export a full JSON backup or request account deletion anytime."
+      title: "Private Shop Data & Transparent Ads",
+      desc: "We never sell, rent, or share your customer records, measurements, or ledgers with advertisers. Free versions may show Google AdSense (web) or Google AdMob (Android) ads using standard advertising cookies or device identifiers.",
+      fact: "Manage ad personalization anytime in Google Ad Settings. Export JSON backups or delete your account anytime."
     }
   ];
 
@@ -112,8 +112,8 @@ export default function PrivacyPolicy({ onOpenFullPolicy }: PrivacyPolicyProps) 
                   </div>
 
                   <div className="flex justify-between items-center text-zinc-700">
-                    <span>Ad Broker Trackers:</span>
-                    <span className="font-bold text-[#4F5D2F]">None</span>
+                    <span>Advertising:</span>
+                    <span className="font-bold text-[#4F5D2F]">Google AdSense / AdMob</span>
                   </div>
 
                   <div className="flex justify-between items-center text-zinc-700">
@@ -138,7 +138,7 @@ export default function PrivacyPolicy({ onOpenFullPolicy }: PrivacyPolicyProps) 
               </div>
 
               <div className="mt-5 text-[10px] text-brand-slate text-center leading-relaxed">
-                Updated December 21, 2026 to cover Partner Chat, Helper permissions, B2B ledgers, JSON backups, and the live Web App/PWA.
+                Updated December 25, 2026 to cover Google AdSense (Web) &amp; AdMob (Android) disclosures, Partner Chat, Helper permissions, B2B ledgers, and JSON backups.
               </div>
 
               <div className="mt-6 flex flex-col gap-2">

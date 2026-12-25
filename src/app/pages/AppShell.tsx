@@ -30,6 +30,7 @@ import {
   markNotificationRead,
 } from '../services/notificationService';
 import { CompactButton, ModalSheet, PWAInstallButton } from '../components/CompactUI';
+import { DashboardAdBanner } from '../components/AdSenseBanner';
 
 export type MainTab = 'customers' | 'inventory' | 'templates' | 'profile';
 export type ControlTab =
@@ -354,6 +355,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         {/* Scrollable Workspace Body */}
         <main className="flex-1 w-full max-w-[1440px] mx-auto px-3 md:px-6 lg:px-8 pt-3 md:pt-5 pb-20 md:pb-8">
           {children}
+          <DashboardAdBanner className="mt-6 pt-3 border-t border-[var(--tsm-outline-variant)]/60" />
         </main>
       </div>
 

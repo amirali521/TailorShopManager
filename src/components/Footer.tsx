@@ -10,6 +10,7 @@ export default function Footer({ onNavigate, onPrivacyPolicyClick, onDeleteAccou
   const links = [
     { label: "Home", id: "home", isExternal: false },
     { label: "Features", id: "features", isExternal: false },
+    { label: "Guides & FAQ", id: "guides", isExternal: false },
     { label: "Web App", id: "/app", isExternal: true },
     { label: "About Us", id: "about", isExternal: false },
     { label: "Privacy Policy", id: "/privacy.html", isExternal: true, onClick: onPrivacyPolicyClick },
@@ -100,7 +101,9 @@ export default function Footer({ onNavigate, onPrivacyPolicyClick, onDeleteAccou
           <div className="flex items-center gap-3">
             <span>Google Sign-In Sync</span>
             <span>•</span>
-            <span>No Ad Trackers</span>
+            <a href="/privacy.html" className="hover:text-brand-gold transition no-underline">
+              Ads &amp; Privacy Disclosure
+            </a>
           </div>
         </div>
 
