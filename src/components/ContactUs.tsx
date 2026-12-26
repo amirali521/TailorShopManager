@@ -41,13 +41,13 @@ export default function ContactUs() {
           <div className="lg:col-span-7 flex flex-col justify-between">
             <div className="text-left max-w-xl mb-8">
               <span className="text-xs uppercase font-mono text-brand-gold font-bold tracking-widest block mb-1">
-                ❖ SHOP INTAKE FORM
+                ❖ CONTACT FORM
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl text-brand-charcoal font-bold tracking-tight mb-3">
-                Get in Touch with Our Atelier Support Team
+                Need Help? Send Us a Message
               </h2>
               <p className="text-sm text-brand-slate">
-                Have a feature request? Need custom enterprise synchronization logs for multi-boutique tailoring outfits? Fill out our bespoke support ticket below.
+                Have a question, feedback, or feature request? Send us a message below and we&apos;ll get back to you by email.
               </p>
             </div>
 
@@ -185,15 +185,15 @@ export default function ContactUs() {
               {/* Support directory title */}
               <div>
                 <span className="text-[10px] font-mono text-brand-gold font-bold tracking-widest block uppercase mb-4">
-                  ❖ SUPPORT SPECIFICATIONS
+                  ❖ SUPPORT
                 </span>
 
                 <h3 className="font-serif text-xl font-bold text-brand-charcoal mb-4">
-                  Connected Technical Contacts
+                  Talk to Us Directly
                 </h3>
                 
                 <p className="text-xs text-brand-slate leading-relaxed mb-8">
-                  For bug reports, localized translations, customized regional paper size presets (A4, thermal 58mm/80mm ticket widths), or corporate boutique inquiries, our desk is standing by.
+                  Have a question, found a bug, or want help setting up Urdu templates or receipt printing for your shop? Email us anytime.
                 </p>
 
                 {/* Email spec */}
@@ -203,7 +203,7 @@ export default function ContactUs() {
                       <Mail className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="block text-[9px] text-zinc-400 font-mono font-bold uppercase">DIRECT MAILBOX</span>
+                      <span className="block text-[9px] text-zinc-400 font-mono font-bold uppercase">EMAIL</span>
                       <a
                         href="mailto:amiralikh.khan02@gmail.com"
                         className="text-sm font-bold text-brand-charcoal hover:text-brand-gold underline font-mono break-all"
@@ -213,15 +213,15 @@ export default function ContactUs() {
                     </div>
                   </div>
 
-                  {/* Target audience spec requirements */}
+                  {/* Target audience */}
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded bg-white flex items-center justify-center border border-zinc-200 text-brand-gold shrink-0">
                       <Briefcase className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="block text-[9px] text-zinc-400 font-mono font-bold uppercase">TARGET COHORT</span>
+                      <span className="block text-[9px] text-zinc-400 font-mono font-bold uppercase">MADE FOR</span>
                       <span className="text-sm font-bold text-brand-charcoal block">
-                        Boutique Outfitters, Sartorial Designers, and Craft Tailors
+                        Tailoring shops, boutiques, and independent tailors
                       </span>
                     </div>
                   </div>

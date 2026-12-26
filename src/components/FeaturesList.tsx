@@ -109,13 +109,13 @@ export default function FeaturesList() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="text-xs uppercase font-mono text-brand-gold font-bold tracking-widest block mb-2">
-            ❖ ATELIER APPARATUS
+            ❖ APP FEATURES
           </span>
           <h2 className="font-serif text-4xl sm:text-5xl text-brand-charcoal font-bold tracking-tight mb-4">
-            Complete App Features
+            Built for Everyday Shop Work
           </h2>
           <p className="text-base text-brand-slate">
-            Everything built into the TailorShopManager Android app and live Web App/PWA—synced under your Google account so your shop stays organized on every screen.
+            Everything inside the TailorShopManager Android app and Web App — synced to your Google account so your shop stays organized on your phone and computer.
           </p>
           <div className="w-24 h-0.5 bg-brand-gold mx-auto mt-6" />
         </div>
@@ -188,15 +188,15 @@ export default function FeaturesList() {
               <div>
                 <span className="text-[10px] uppercase font-mono text-brand-moss font-bold tracking-widest inline-flex items-center gap-1 bg-brand-moss/10 px-2.5 py-0.5 rounded-full mb-3">
                   <Sparkles className="w-3 h-3" />
-                  Sizing Blueprints Explorer
+                  Sample Templates
                 </span>
 
                 <h3 className="font-serif text-2xl sm:text-3xl text-brand-charcoal font-bold tracking-tight mb-3">
-                  Traditional Sizing Specifications
+                  Ready-Made Garment Templates
                 </h3>
 
                 <p className="text-sm text-brand-slate mb-6">
-                  Traditional bespoke fashion requires distinct tracking profiles. Explore sample configurations compatible with the Android and Web App template builder.
+                  Different garments need different measurements. Tap any sample below to see the kind of fields you can save, edit, or add in English or Urdu.
                 </p>
               </div>
 
@@ -236,7 +236,7 @@ export default function FeaturesList() {
               </div>
 
               <p className="text-[10px] uppercase font-mono text-brand-gold font-bold mb-3">
-                SAMPLE COORDINATES SUPPORTED IN ANDROID &amp; WEB APP:
+                Sample fields you can customize:
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">

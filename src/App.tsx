@@ -74,24 +74,43 @@ function SupportWebsite() {
         onInstallClick={handleApkDownload}
       />
 
-      <section id="home" className="pt-28 lg:pt-32 pb-20 lg:pb-24 bg-brand-cream border-b border-brand-gold/20 scroll-mt-16">
+      <section id="home" className="pt-28 lg:pt-32 pb-16 lg:pb-20 bg-brand-cream border-b border-brand-gold/20 scroll-mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <InteractiveDevice>
-            <div className="w-full max-w-2xl text-left">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-brand-gold/10 border border-brand-gold/30 rounded-full text-[10px] font-mono font-bold text-brand-gold uppercase tracking-wider mb-6">
+            <div className="w-full max-w-2xl text-left flex flex-col justify-center gap-5 sm:gap-6">
+              <div className="inline-flex self-start items-center gap-1.5 px-3 py-1 bg-brand-gold/10 border border-brand-gold/30 rounded-full text-[11px] font-mono font-bold text-brand-gold uppercase tracking-wider">
                 <Scissors className="w-3.5 h-3.5" />
-                <span>Android App &amp; Live Web App (PWA)</span>
+                <span>Android App &amp; Web App</span>
               </div>
 
-              <h1 className="font-serif text-4xl sm:text-5xl md:text-[2.6rem] lg:text-6xl font-extrabold tracking-tight text-brand-charcoal leading-[1.05] mb-6">
-                The Sartorial <span className="text-brand-gold italic">Operating System</span> for Master Tailors.
+              <h1 className="font-serif text-4xl sm:text-5xl md:text-[2.75rem] lg:text-[3.5rem] font-extrabold tracking-tight text-brand-charcoal leading-[1.08]">
+                Everything Your <span className="text-brand-gold italic">Tailoring Shop</span> Needs in One App.
               </h1>
 
-              <p className="text-sm sm:text-base text-brand-slate leading-relaxed font-sans mb-8">
-                Manage customers, English &amp; Urdu/RTL sizing templates, orders, fabric inventory, staff piecework wages, and clean shareable receipts—with optional Helper permissions, B2B wholesale ledgers, Partner Chat, JSON backups, and live Google Sign-In cloud sync across Android and the Web App.
+              <p className="text-sm sm:text-base lg:text-[17px] text-brand-slate leading-relaxed font-sans">
+                Save customer measurements in English or Urdu, track orders and pending dues, manage fabric stock, calculate staff wages, and print clean receipts. Use it on your Android phone or computer browser — everything stays synced automatically with Google Sign-In.
               </p>
 
-              <div className="flex flex-wrap gap-3 sm:gap-4 items-center mb-8">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-xs sm:text-sm text-brand-charcoal/90 font-medium">
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-brand-moss shrink-0" />
+                  <span>English &amp; Urdu sizing cards</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-brand-moss shrink-0" />
+                  <span>Quarter-letter receipt printing</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-brand-moss shrink-0" />
+                  <span>Fabric stock &amp; profit tracking</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-4 h-4 text-brand-moss shrink-0" />
+                  <span>Staff wages &amp; B2B billing</span>
+                </li>
+              </ul>
+
+              <div className="flex flex-wrap gap-3 sm:gap-4 items-center pt-1">
                 <a
                   href={PLAY_STORE_URL}
                   target="_blank"
@@ -99,18 +118,18 @@ function SupportWebsite() {
                   className="px-5 sm:px-6 py-3.5 bg-brand-charcoal hover:bg-brand-gold text-brand-cream border border-brand-gold rounded font-sans text-xs tracking-wider uppercase font-extrabold flex items-center justify-center gap-2 transition-all duration-300 shadow-md cursor-pointer no-underline"
                 >
                   <Download className="w-4 h-4 text-brand-gold" />
-                  <span>Get App on Google Play</span>
+                  <span>Get on Google Play</span>
                 </a>
                 <a
                   href="/app"
                   className="px-5 sm:px-6 py-3.5 bg-brand-gold hover:bg-brand-charcoal text-brand-cream border border-brand-gold rounded font-sans text-xs tracking-wider uppercase font-extrabold flex items-center justify-center gap-2 transition-all duration-300 shadow-md cursor-pointer no-underline"
                 >
                   <Scissors className="w-4 h-4" />
-                  <span>Launch Web App</span>
+                  <span>Open Web App</span>
                 </a>
               </div>
 
-              <div className="border-t border-brand-gold/20 pt-6 flex flex-wrap gap-x-8 gap-y-3 text-[11px] font-mono text-zinc-500">
+              <div className="border-t border-brand-gold/20 pt-5 flex flex-wrap gap-x-8 gap-y-2.5 text-[11px] font-mono text-zinc-500">
                 <div className="flex items-center gap-1.5">
                   <div className="flex text-brand-gold">
                     <Star className="w-3.5 h-3.5 fill-current" />
@@ -119,11 +138,11 @@ function SupportWebsite() {
                     <Star className="w-3.5 h-3.5 fill-current" />
                     <Star className="w-3.5 h-3.5 fill-current" />
                   </div>
-                  <span>Live Sync on Android &amp; Web App</span>
+                  <span>Synced on Android &amp; Computer</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-brand-moss" />
-                  <span>Google Sign-In &bull; Cloud Synced</span>
+                  <span>Protected by Google Sign-In</span>
                 </div>
               </div>
             </div>

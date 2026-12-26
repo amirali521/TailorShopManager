@@ -34,7 +34,7 @@ export default function Footer({ onNavigate, onPrivacyPolicyClick, onDeleteAccou
           {/* Centered Scissors Icon with tear guide label */}
           <div className="absolute -top-3 px-3 bg-brand-eggshell text-brand-gold flex items-center gap-1.5 text-[10px] font-mono leading-none tracking-widest uppercase">
             <Scissors className="w-3.5 h-3.5 text-brand-gold rotate-90" />
-            <span>TEAR HERE TO SHARE TICKET</span>
+            <span>TailorShopManager</span>
           </div>
  
         </div>
@@ -53,7 +53,7 @@ export default function Footer({ onNavigate, onPrivacyPolicyClick, onDeleteAccou
                 TailorShopManager
               </span>
               <span className="text-[8px] tracking-widest text-brand-gold font-mono uppercase block -mt-1 leading-none">
-                Android App &amp; Web App (PWA)
+                Android App &amp; Web App
               </span>
             </div>
           </div>
@@ -96,7 +96,7 @@ export default function Footer({ onNavigate, onPrivacyPolicyClick, onDeleteAccou
         {/* Footer legal notices */}
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-8 text-[11px] text-zinc-500 font-mono">
           <div className="text-center sm:text-left">
-            <span>Crafted for tailored excellence © 2026 TailorShopManager.</span>
+            <span>© 2026 TailorShopManager. All rights reserved.</span>
           </div>
           <div className="flex items-center gap-3">
             <span>Google Sign-In Sync</span>

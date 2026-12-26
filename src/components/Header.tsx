@@ -58,7 +58,7 @@ export default function Header({ activeSection, onNavigate, onInstallClick }: He
                 TailorShopManager
               </span>
               <span className="text-[9px] tracking-widest text-brand-gold font-mono uppercase block -mt-1">
-                Bespoke Tailoring OS
+                Tailor Shop App
               </span>
             </div>
           </div>

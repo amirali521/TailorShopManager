@@ -454,23 +454,25 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
   const totalIncome = totalCost + potentialProfit;
 
   return (
-    <div id="tailor-app-simulator" className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-10 md:gap-x-8 lg:gap-x-14 md:gap-y-10 items-start w-full text-left">
-      
-      {/* 1. HERO CONTENT COLUMN */}
-      {children && (
-        <div className="min-w-0 w-full md:col-start-1 md:row-start-1">
-          {children}
-        </div>
-      )}
+    <div id="tailor-app-simulator" className="w-full text-left space-y-12 lg:space-y-14">
+      {/* TOP ROW: Equal-height side-by-side Hero + Live App Preview */}
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-10 md:gap-10 lg:gap-14 items-stretch w-full">
+        {/* 1. HERO CONTENT COLUMN */}
+        {children && (
+          <div className="min-w-0 w-full flex flex-col justify-center">
+            {children}
+          </div>
+        )}
 
-      {/* 2. SIMULATED DEVICE (RIGHT COLUMN ON TABLET & DESKTOP) */}
-      <div className="md:col-start-2 md:row-start-1 md:row-span-2 md:sticky md:top-24 lg:top-28 flex flex-col items-center shrink-0 w-full md:w-[306px] lg:w-[340px]">
-        <span className="text-[10px] font-mono uppercase tracking-widest text-brand-gold font-bold mb-4 flex items-center gap-1.5 bg-brand-gold/10 px-3 py-1 rounded-full">
-          <Smartphone className="w-3.5 h-3.5" />
-          <span>Live Interactive Simulator</span>
-        </span>
-        <div className="relative group shrink-0 md:scale-[0.9] md:origin-top lg:scale-100 md:-mb-[69px] lg:mb-0">
-          <div className="absolute -inset-1 rounded-[42px] bg-gradient-to-tr from-brand-gold via-brand-slate to-brand-moss opacity-15 blur-lg group-hover:opacity-25 transition duration-1000"></div>
+        {/* 2. SIMULATED DEVICE (RIGHT COLUMN ON TABLET & DESKTOP) */}
+        <div className="flex flex-col items-center justify-center shrink-0 w-full md:w-[306px] lg:w-[340px] mx-auto md:mx-0">
+          <span className="text-[10px] font-mono uppercase tracking-widest text-brand-gold font-bold mb-3 flex items-center gap-1.5 bg-brand-gold/10 px-3 py-1 rounded-full">
+            <Smartphone className="w-3.5 h-3.5" />
+            <span>Live App Preview</span>
+          </span>
+          <div className="relative group shrink-0 w-[340px] h-[690px] md:w-[306px] md:h-[621px] lg:w-[340px] lg:h-[690px] flex items-center justify-center">
+            <div className="relative shrink-0 md:scale-[0.9] lg:scale-100 origin-center">
+              <div className="absolute -inset-1 rounded-[42px] bg-gradient-to-tr from-brand-gold via-brand-slate to-brand-moss opacity-15 blur-lg group-hover:opacity-25 transition duration-1000"></div>
 
           {/* Outer Phone Frame */}
           <div className="relative w-[340px] h-[690px] bg-[#1a1816] rounded-[42px] p-3 flex flex-col border-4 border-[#2e2b26] shadow-[0_24px_50px_-12px_rgba(27,26,24,0.5)]">
@@ -1061,7 +1063,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
                       <div className="absolute inset-0 bg-black/40 backdrop-blur-xs z-50 flex items-end justify-center animate-slideUp">
                         <div className="w-full bg-white rounded-t-3xl p-4 space-y-3 shadow-2xl text-left">
                           <div className="flex justify-between items-center border-b pb-2">
-                            <span className="font-bold text-xs">Atelier Stock Card</span>
+                            <span className="font-bold text-xs">Stock Details</span>
                             <button onClick={() => setSelectedInvItem(null)} className="text-[9px] bg-zinc-100 text-zinc-500 px-2 py-1 rounded">Close</button>
                           </div>
                           <div className="space-y-2 text-[10px]">
@@ -1073,12 +1075,12 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
                               <div><strong>Supplier:</strong> {selectedInvItem.supplier}</div>
                               <div><strong>Stock Level:</strong> {selectedInvItem.quantity} {selectedInvItem.unit}</div>
                               <div><strong>Cost Price:</strong> {finalShop.currency}{selectedInvItem.costPrice || 10}</div>
-                              <div><strong>Disburse Threshold:</strong> {selectedInvItem.safetyLevel} {selectedInvItem.unit}</div>
+                              <div><strong>Low Stock Alert:</strong> {selectedInvItem.safetyLevel} {selectedInvItem.unit}</div>
                             </div>
                             <button 
                               onClick={() => {
                                 setSaleInventoryId(selectedInvItem.id);
-                                setSaleItemName(`Roll Disburse: ${selectedInvItem.name}`);
+                                setSaleItemName(`Fabric Sale: ${selectedInvItem.name}`);
                                 setSalePrice((selectedInvItem.costPrice ? (selectedInvItem.costPrice * 1.5).toFixed(0) : "100"));
                                 setSelectedInvItem(null);
                                 setShowDirectSaleForm(true);
@@ -1087,7 +1089,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
                               className="w-full py-1.5 bg-brand-gold text-white font-bold rounded text-[10px] flex items-center justify-center gap-1 uppercase"
                             >
                               <Scissors className="w-3.5 h-3.5" />
-                              <span>Disburse To Client</span>
+                              <span>Sell to Customer</span>
                             </button>
                           </div>
                         </div>
@@ -1181,8 +1183,8 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
 
                     {activeUser ? (
                       <div className="space-y-2">
-                        <span className="text-xs text-zinc-400 font-mono">AUTHENTICATED OPERATOR:</span>
-                        <h4 className="font-serif text-lg font-bold text-zinc-950">{activeUser.displayName || "Master Tailor"}</h4>
+                        <span className="text-xs text-zinc-400 font-mono">SIGNED IN AS:</span>
+                        <h4 className="font-serif text-lg font-bold text-zinc-950">{activeUser.displayName || "Shop Owner"}</h4>
                         <p className="text-[10px] text-zinc-500 font-mono">{activeUser.email}</p>
                         
                         <div className="pt-4">
@@ -1191,15 +1193,15 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
                             className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 mx-auto"
                           >
                             <LogOut className="w-3.5 h-3.5" />
-                            <span>Sign Out Suite</span>
+                            <span>Sign Out</span>
                           </button>
                         </div>
                       </div>
                     ) : (
                       <div className="space-y-3 max-w-xs">
-                        <h4 className="font-serif text-sm font-bold text-zinc-950">Atelier Suite Cloud Sandbox</h4>
+                        <h4 className="font-serif text-sm font-bold text-zinc-950">Demo Preview</h4>
                         <p className="text-[10px] text-zinc-500 leading-relaxed">
-                          Connect with your verified Google account or continue in the offline local sandbox environment to run real-time multi-platform simulations!
+                          Try adding customers or measurements right here in demo mode, or sign in with Google to save your real shop data.
                         </p>
                         
                         <div className="pt-2">
@@ -1301,20 +1303,22 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
 
             </div>
           </div>
+          </div>
+          </div>
         </div>
       </div>
 
-      {/* 3. LANDING PAGE CONTROL PANEL (SYNC CONTROLS PLAYGROUND) */}
-      <div id="simulator-control-panel" className="min-w-0 md:col-start-1 md:row-start-2 w-full bg-white p-5 sm:p-6 lg:p-8 rounded-2xl border border-brand-gold/30 shadow-md kraft-shadow">
+      {/* SECOND ROW: Full-width Sample Customer Card Editor (keeps Hero + Phone perfectly equal height above) */}
+      <div id="simulator-control-panel" className="w-full max-w-4xl mx-auto bg-white p-5 sm:p-6 lg:p-8 rounded-2xl border border-brand-gold/30 shadow-md kraft-shadow">
         <span className="text-xs uppercase font-mono text-brand-gold font-bold tracking-widest block mb-1">
-          ❖ BESPOKE CLIENT PLAYGROUND SANDBOX
+          ❖ TRY IT YOURSELF
         </span>
-        <h3 className="font-serif text-2xl font-bold text-brand-charcoal mb-3">
-          Configure Your Bespoke Ticket
+        <h3 className="font-serif text-2xl font-bold text-brand-charcoal mb-2">
+          Edit a Sample Customer Card
         </h3>
         
         <p className="text-sm text-brand-slate mb-5">
-          Type measurements or customer details below and watch them synchronize inside the retro-styled smartphone ticket mock-up screen on the right! If you're signed in to your Google Account, you can write directly to your cloud Firestore instance!
+          Change the name, phone number, or measurements below to see how a customer card updates live inside the phone preview above.
         </p>
 
         {/* Input Details */}
@@ -1322,7 +1326,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
           
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-bold text-brand-charcoal mb-1 font-mono">CUSTOMER NAME</label>
+              <label className="block font-bold text-brand-charcoal mb-1 font-mono">Customer Name</label>
               <input 
                 type="text"
                 value={activeCustomer.name}
@@ -1338,7 +1342,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
               />
             </div>
             <div>
-              <label className="block font-bold text-brand-charcoal mb-1 font-mono">PHONE NUMBER</label>
+              <label className="block font-bold text-brand-charcoal mb-1 font-mono">Phone Number</label>
               <input 
                 type="text"
                 value={activeCustomer.phone}
@@ -1356,7 +1360,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
           </div>
 
           <div>
-            <label className="block font-bold text-brand-charcoal mb-1 font-mono">SHOP ADDRESS COORDINATE</label>
+            <label className="block font-bold text-brand-charcoal mb-1 font-mono">Address</label>
             <input 
               type="text"
               value={activeCustomer.address}
@@ -1373,7 +1377,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
           </div>
 
           <div>
-            <label className="block font-bold text-brand-charcoal mb-1.5 font-mono">CHOOSE CUSTOM SIZING TEMPLATE FOR SIZING CARD</label>
+            <label className="block font-bold text-brand-charcoal mb-1.5 font-mono">Choose a Template</label>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
               {finalTemplates.map((tpl) => (
                 <button
@@ -1425,7 +1429,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
           {activeSizingCard && (
             <div className="border-t pt-4 animate-fadeIn">
               <span className="block font-bold text-brand-charcoal font-mono mb-2">
-                📏 EDIT SELECTED COORDINATES: {activeSizingCard.templateName} (inches ″)
+                Measurements: {activeSizingCard.templateName} (inches ″)
               </span>
               <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1 bg-brand-eggshell/40 p-2.5 rounded border">
                 {activeTemplate.fields.map((field) => (
@@ -1455,7 +1459,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
               className="px-4 py-2 bg-brand-charcoal hover:bg-brand-slate text-brand-cream rounded font-sans text-xs tracking-wider uppercase font-bold flex items-center gap-1.5 transition cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
-              <span>Preview Live Receipt</span>
+              <span>View Sample Receipt</span>
             </button>
             <button
               onClick={() => {
@@ -1479,7 +1483,7 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
               className="px-4 py-2 border border-zinc-300 text-zinc-700 hover:bg-zinc-100 rounded font-sans text-xs tracking-wider uppercase font-bold flex items-center gap-1 transition cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Values</span>
+              <span>Reset Sample</span>
             </button>
           </div>
         </div>

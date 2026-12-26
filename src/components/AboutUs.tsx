@@ -4,18 +4,18 @@ export default function AboutUs() {
   const values = [
     {
       icon: <Award className="w-5 h-5 text-brand-gold" />,
-      title: "Artisanal Precision",
-      desc: "Supports traditional English and Urdu/RTL tailoring terms, custom templates, and crisp receipts built for bespoke craftsmanship."
+      title: "Clear Sizing Records",
+      desc: "Save measurements in English or Urdu using your own templates, and print neat receipts customers can actually read."
     },
     {
       icon: <Compass className="w-5 h-5 text-brand-gold" />,
-      title: "Built for Real Workshops",
-      desc: "From customer sizing and order status tracking to piecework wages, fabric stock, Helpers, and wholesale B2B billing."
+      title: "Made for Real Shops",
+      desc: "Handle orders, pending dues, fabric stock, staff wages, Helpers, and wholesale B2B bills in one place."
     },
     {
       icon: <Landmark className="w-5 h-5 text-brand-gold" />,
-      title: "Android & Web Sync",
-      desc: "Use TailorShopManager on your Android phone or launch the installable Web App/PWA on any browser with Google Sign-In live sync."
+      title: "Phone & Computer Sync",
+      desc: "Use it on your Android phone at the shop or open it on your computer browser — everything stays synced with Google Sign-In."
     }
   ];
 
@@ -29,11 +29,11 @@ export default function AboutUs() {
             </span>
 
             <span className="text-xs font-mono text-brand-gold font-bold tracking-widest block mb-4 uppercase">
-              ❖ DESIGN PHILOSOPHY
+              ❖ OUR GOAL
             </span>
 
             <p className="font-serif italic text-2xl text-brand-charcoal mb-6 leading-relaxed relative z-10">
-              &ldquo;Your bespoke materials are premium; your measurements are exact; your shop workspace should match that same discipline on phone and web.&rdquo;
+              &ldquo;No more lost notebooks or faded slips — keep every customer&apos;s size, order, and balance easy to find on your phone and computer.&rdquo;
             </p>
 
             <div className="border-t border-brand-gold/20 pt-4 flex gap-3 items-center">
@@ -42,26 +42,26 @@ export default function AboutUs() {
               </div>
               <div>
                 <span className="font-sans font-bold text-xs tracking-wider uppercase text-brand-charcoal block">TailorShopManager</span>
-                <span className="font-mono text-[9px] text-zinc-500 block">Android App &amp; Web App (PWA)</span>
+                <span className="font-mono text-[9px] text-zinc-500 block">Android App &amp; Web App</span>
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-7 text-left">
             <span className="text-xs uppercase font-mono text-brand-gold font-bold tracking-widest block mb-2">
-              ❖ PRESERVING TRADITION
+              ❖ WHY WE BUILT IT
             </span>
 
             <h2 className="font-serif text-3xl sm:text-4xl text-brand-charcoal font-bold tracking-tight mb-6">
-              For Modern Tailors Preserving Traditional Excellence
+              Simple Record Keeping for Busy Tailoring Shops
             </h2>
 
             <div className="space-y-4 text-sm text-brand-slate leading-relaxed mb-8">
               <p>
-                TailorShopManager replaces fragile paper ledgers with a unified workspace designed specifically for tailoring shops. Keep customer measurements organized, track orders and payments, calculate piecework wages, monitor fabric stock profit and loss, and share clean slips directly over WhatsApp or print.
+                TailorShopManager replaces paper registers with a simple app made specifically for tailors. Save customer sizes, track orders and payments, calculate worker piecework wages, monitor fabric stock profit and loss, and print or share clean slips on WhatsApp.
               </p>
               <p>
-                When your shop grows, invite Helpers with exact Wage and B2B permissions, link wholesale B2B partner shops for shared material ledgers, and collaborate over Partner Chat with one-tap customer sizing card sharing—all backed by Google Sign-In cloud sync and unified JSON backups.
+                As your shop grows, you can invite Helpers with custom Wage and B2B permissions, keep separate wholesale accounts with supplier or buyer shops, and share customer size cards in Partner Chat — all backed up safely with Google Sign-In and one-click JSON export.
               </p>
             </div>
 
