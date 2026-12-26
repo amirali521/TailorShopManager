@@ -24,12 +24,32 @@ export function parseRateItems(rateItemsJson: string, fallbackRate: number): Rat
   } catch {
     // Fallback below
   }
-  const base = fallbackRate > 0 ? fallbackRate : 0;
-  return [
-    { name: 'Large Size', rate: base > 0 ? base : 400 },
-    { name: 'Medium Size', rate: base > 0 ? base : 300 },
-    { name: 'Small Size', rate: base > 0 ? base : 200 },
-  ];
+  const base = Number(fallbackRate) || 0;
+  if (base > 0) {
+    return [{ name: 'Standard', rate: base }];
+  }
+  return [];
+}
+
+/**
+ * Matches Android StaffPages.kt format: "SizeLabel: Client Name / Suit ID"
+ */
+export function splitSuitType(suitType: string): { label: string; clientOrSuitId: string } {
+  const raw = (suitType || '').trim();
+  const sepIdx = raw.indexOf(': ');
+  if (sepIdx >= 0) {
+    return {
+      label: raw.slice(0, sepIdx).trim(),
+      clientOrSuitId: raw.slice(sepIdx + 2).trim(),
+    };
+  }
+  return { label: raw, clientOrSuitId: '' };
+}
+
+export function combineSuitType(label: string, clientOrSuitId: string): string {
+  const cleanLabel = (label || '').trim() || 'Suit';
+  const cleanClient = (clientOrSuitId || '').trim();
+  return cleanClient ? `${cleanLabel}: ${cleanClient}` : cleanLabel;
 }
 
 export function stripClosedTag(notes: string): string {
@@ -56,14 +76,20 @@ export async function saveEmployee(
   return runGuarded(`save_emp_${data.id || 'new'}`, async () => {
     const id = data.id || newId();
     const now = Date.now();
-    const cleanRates = (data.rateItems || []).filter((r) => r.name.trim().length > 0);
+    const cleanRates = (data.rateItems || [])
+      .map((r) => ({ name: r.name.trim(), rate: Math.max(0, Number(r.rate) || 0) }))
+      .filter((r) => r.name.length > 0 && r.rate > 0);
+    const derivedDefault =
+      cleanRates.length > 0
+        ? cleanRates[0].rate
+        : Math.max(0, Number(data.defaultPieceRate) || 0);
     const payload: Employee = {
       id,
       userId: ownerId,
       name: data.name.trim(),
       phoneOrEmail: data.phoneOrEmail.trim(),
       role: data.role.trim() || 'Helper',
-      defaultPieceRate: Math.max(0, Number(data.defaultPieceRate) || 0),
+      defaultPieceRate: derivedDefault,
       notes: data.notes.trim(),
       createdAt: data.createdAt || now,
       rateItemsJson: JSON.stringify(cleanRates),
@@ -92,13 +118,30 @@ export async function updateEmployeePermission(
   });
 }
 
-export async function softDeleteEmployee(ownerId: string, employeeId: string): Promise<void> {
+export async function softDeleteEmployee(
+  ownerId: string,
+  employeeId: string,
+  workRecords: EmployeeWorkRecord[] = [],
+  paymentRecords: EmployeePaymentRecord[] = []
+): Promise<void> {
   await runGuarded(`del_emp_${employeeId}`, async () => {
-    await setDoc(
+    const now = Date.now();
+    const refs = [
       doc(db, 'users', ownerId, 'employees', employeeId),
-      { isDeleted: true, updatedAt: Date.now(), isSynced: true },
-      { merge: true }
-    );
+      ...workRecords
+        .filter((w) => !w.isDeleted && w.employeeId === employeeId)
+        .map((w) => doc(db, 'users', ownerId, 'employee_work_records', w.id)),
+      ...paymentRecords
+        .filter((p) => !p.isDeleted && p.employeeId === employeeId)
+        .map((p) => doc(db, 'users', ownerId, 'employee_payment_records', p.id)),
+    ];
+    for (let i = 0; i < refs.length; i += 400) {
+      const batch = writeBatch(db);
+      refs.slice(i, i + 400).forEach((ref) => {
+        batch.set(ref, { isDeleted: true, updatedAt: now, isSynced: true }, { merge: true });
+      });
+      await batch.commit();
+    }
   });
 }
 

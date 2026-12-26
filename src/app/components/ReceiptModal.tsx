@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Copy, Share2, Printer, Check, Loader2, X } from 'lucide-react';
+import { Image as ImageIcon, Share2, Printer, Download, ZoomIn, ZoomOut, Loader2, X } from 'lucide-react';
 import {
-  copyToClipboard,
   fmtDateTime,
   fmtShortDate,
   fmtSlashDateTime,
@@ -293,7 +292,8 @@ export const ReceiptModal: React.FC<{
   onToast?: (msg: string) => void;
 }> = ({ open, onClose, payload, onToast }) => {
   const { ownerDisplayName, ownerPhone, ownerAddress } = useApp();
-  const [copied, setCopied] = useState(false);
+  const [imageViewerOpen, setImageViewerOpen] = useState(false);
+  const [imageZoom, setImageZoom] = useState(1);
   const [sharingImage, setSharingImage] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -304,6 +304,8 @@ export const ReceiptModal: React.FC<{
     if (!open || !payload) {
       setPreviewUrl(null);
       setRenderError(null);
+      setImageViewerOpen(false);
+      setImageZoom(1);
       canvasRef.current = null;
       return;
     }
@@ -332,6 +334,15 @@ export const ReceiptModal: React.FC<{
       cancelled = true;
     };
   }, [open, payload, ownerDisplayName, ownerPhone, ownerAddress]);
+
+  useEffect(() => {
+    if (!imageViewerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setImageViewerOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [imageViewerOpen]);
 
   if (!payload || !open) return null;
 
@@ -368,12 +379,35 @@ export const ReceiptModal: React.FC<{
     return canvas;
   };
 
-  const handleCopy = async () => {
-    const ok = await copyToClipboard(copyTxt);
-    if (ok) {
-      setCopied(true);
-      onToast?.('Receipt copied to clipboard');
-      setTimeout(() => setCopied(false), 1800);
+  const handleOpenImage = async () => {
+    try {
+      const canvas = await ensureCanvas();
+      if (!previewUrl) {
+        setPreviewUrl(canvas.toDataURL('image/png'));
+      }
+      setImageZoom(1);
+      setImageViewerOpen(true);
+    } catch {
+      onToast?.('Unable to open receipt image');
+    }
+  };
+
+  const handleDownloadImage = async () => {
+    try {
+      const canvas = await ensureCanvas();
+      const blob = await canvasToBlob(canvas);
+      const fileName = getReceiptFileName(payload);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      onToast?.('Receipt image saved');
+    } catch {
+      onToast?.('Unable to save receipt image');
     }
   };
 
@@ -495,7 +529,9 @@ export const ReceiptModal: React.FC<{
               <img
                 src={previewUrl}
                 alt={modalTitle}
-                className="w-full h-auto md:w-auto md:max-w-full md:max-h-[calc(96vh-148px)] md:object-contain block rounded-xl shadow-md select-none"
+                onClick={() => void handleOpenImage()}
+                title="Tap to open full image"
+                className="w-full h-auto md:w-auto md:max-w-full md:max-h-[calc(96vh-148px)] md:object-contain block rounded-xl shadow-md select-none cursor-zoom-in"
               />
             ) : renderError ? (
               <div className="py-12 px-4 text-center text-sm text-[#C62828] font-medium">
@@ -517,11 +553,12 @@ export const ReceiptModal: React.FC<{
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => void handleCopy()}
-                className={`h-10 md:h-9 rounded-xl ${copyBtnClass} text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer`}
+                disabled={!previewUrl}
+                onClick={() => void handleOpenImage()}
+                className={`h-10 md:h-9 rounded-xl ${copyBtnClass} text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition cursor-pointer disabled:opacity-60`}
               >
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                <span>{copied ? 'Copied' : 'Copy'}</span>
+                <ImageIcon className="w-4 h-4" />
+                <span>Open Image</span>
               </button>
               <button
                 type="button"
@@ -554,6 +591,84 @@ export const ReceiptModal: React.FC<{
           </div>
         </div>
       </div>
+
+      {/* Full-Screen Receipt Image Viewer Overlay */}
+      {typeof document !== 'undefined' &&
+        imageViewerOpen &&
+        previewUrl &&
+        createPortal(
+          <div
+            className="no-print fixed inset-0 z-[160] bg-black/90 flex flex-col animate-tsm-in"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) setImageViewerOpen(false);
+            }}
+          >
+            <div className="px-3 py-2.5 flex items-center justify-between gap-2 bg-black/60 border-b border-white/15 shrink-0">
+              <span className="text-xs sm:text-sm font-bold text-white truncate">{modalTitle}</span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setImageZoom((z) => Math.max(0.75, Math.round((z - 0.25) * 100) / 100))}
+                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                  aria-label="Zoom out"
+                >
+                  <ZoomOut className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImageZoom(1)}
+                  className="h-8 px-2 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-bold tabular-nums cursor-pointer"
+                  title="Reset zoom"
+                >
+                  {Math.round(imageZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImageZoom((z) => Math.min(2.5, Math.round((z + 0.25) * 100) / 100))}
+                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+                  aria-label="Zoom in"
+                >
+                  <ZoomIn className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDownloadImage()}
+                  className="h-8 px-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Save</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImageViewerOpen(false)}
+                  className="w-8 h-8 rounded-lg bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer"
+                  aria-label="Close image viewer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+            <div
+              className="flex-1 min-h-0 overflow-auto p-3 sm:p-6 flex items-start justify-center"
+              onMouseDown={(e) => {
+                if (e.target === e.currentTarget) setImageViewerOpen(false);
+              }}
+            >
+              <img
+                src={previewUrl}
+                alt={modalTitle}
+                onClick={() => setImageZoom((z) => (z > 1 ? 1 : 1.5))}
+                style={{
+                  width: imageZoom === 1 ? 'auto' : `${Math.round(imageZoom * 100)}%`,
+                  maxWidth: imageZoom === 1 ? '100%' : 'none',
+                  maxHeight: imageZoom === 1 ? '100%' : 'none',
+                }}
+                className="rounded-lg shadow-2xl object-contain bg-white select-none cursor-zoom-in transition-all duration-150 my-auto"
+              />
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Dedicated Single-Page Print Portal (exact Android-matching receipt image) */}
       {typeof document !== 'undefined' &&
