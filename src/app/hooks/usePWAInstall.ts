@@ -63,13 +63,17 @@ initPWAInstallCapture();
 
 export function usePWAInstall() {
   const [, forceUpdate] = useState(0);
-  const [browserKind, setBrowserKind] = useState<'ios' | 'safari-mac' | 'firefox' | 'chromium'>('chromium');
+  const [browserKind, setBrowserKind] = useState<
+    'ios' | 'android' | 'safari-mac' | 'firefox' | 'chromium'
+  >('chromium');
 
   useEffect(() => {
     initPWAInstallCapture();
     const ua = window.navigator.userAgent.toLowerCase();
     if (/iphone|ipad|ipod/.test(ua)) {
       setBrowserKind('ios');
+    } else if (/android/.test(ua)) {
+      setBrowserKind('android');
     } else if (/firefox/.test(ua)) {
       setBrowserKind('firefox');
     } else if (/safari/.test(ua) && !/chrome|crios|edg|opr|opera/.test(ua)) {
@@ -109,6 +113,7 @@ export function usePWAInstall() {
     isInstallable: Boolean(deferredPrompt),
     isInstalled: installedState,
     isIOS: browserKind === 'ios',
+    isAndroid: browserKind === 'android',
     browserKind,
     install,
   };

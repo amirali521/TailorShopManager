@@ -277,6 +277,8 @@ export const PWAInstallButton: React.FC<{
   const guideTitle =
     browserKind === 'ios'
       ? 'Install on iPhone / iPad'
+      : browserKind === 'android'
+      ? 'Install on Android'
       : browserKind === 'safari-mac'
       ? 'Install on Mac (Safari)'
       : browserKind === 'firefox'
@@ -321,6 +323,16 @@ export const PWAInstallButton: React.FC<{
             <br />
             2. Scroll down and tap <strong>Add to Home Screen</strong>.
           </p>
+        ) : browserKind === 'android' ? (
+          <p className="text-xs text-[var(--tsm-on-surface-variant)] leading-relaxed">
+            This browser doesn&apos;t support one-tap app popups automatically.
+            <br />
+            <br />
+            1. Tap the browser menu (<strong>⋮</strong> or <strong>≡</strong>) and select{' '}
+            <strong>Add to Home screen</strong> or <strong>Install app</strong>.
+            <br />
+            2. Or open this site in <strong>Google Chrome</strong> for direct installation.
+          </p>
         ) : browserKind === 'safari-mac' ? (
           <p className="text-xs text-[var(--tsm-on-surface-variant)] leading-relaxed">
             1. Open the <strong>File</strong> menu in Safari.
@@ -335,12 +347,14 @@ export const PWAInstallButton: React.FC<{
           </p>
         ) : (
           <p className="text-xs text-[var(--tsm-on-surface-variant)] leading-relaxed">
-            1. Look at the right side of your browser address bar and click the{' '}
-            <strong>Install</strong> icon (computer with arrow).
+            Your browser didn&apos;t show the automatic install popup (this happens if it&apos;s already installed, in Incognito, or inside a lite/unsupported browser).
             <br />
-            2. Or open the browser menu (<strong>⋮</strong>) &rarr;{' '}
-            <strong>Save and share</strong> / <strong>Apps</strong> &rarr;{' '}
-            <strong>Install TailorShopManager</strong>.
+            <br />
+            1. Click the <strong>Install</strong> icon on the right side of the address bar in{' '}
+            <strong>Chrome</strong> or <strong>Edge</strong>.
+            <br />
+            2. Or open the menu (<strong>⋮</strong>) &rarr; <strong>Save and share</strong> /{' '}
+            <strong>Apps</strong> &rarr; <strong>Install TailorShopManager</strong>.
           </p>
         )}
       </ModalSheet>

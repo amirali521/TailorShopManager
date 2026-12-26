@@ -1086,14 +1086,10 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
 
   return (
     <div className="space-y-3 md:space-y-4 animate-tsm-in">
-      <div className="rounded-xl md:rounded-2xl bg-[var(--tsm-primary-container)]/50 border border-[var(--tsm-primary)]/30 px-3 md:px-4 py-2 md:py-3 flex items-center justify-between gap-2">
+      <div className="rounded-xl md:rounded-2xl bg-[var(--tsm-primary-container)]/50 border border-[var(--tsm-primary)]/30 px-3 md:px-4 py-2.5 md:py-3">
         <div className="text-[11px] md:text-xs font-semibold text-[var(--tsm-on-surface)]">
           Add Helpers from Chat (Trusted Contacts)
         </div>
-        <CompactButton variant="gold" size="sm" onClick={() => openEmpModal(null)}>
-          <Plus className="w-3.5 h-3.5" />
-          <span>Add Staff</span>
-        </CompactButton>
       </div>
 
       {/* Tablet / Desktop Summary KPI Strip */}
@@ -1120,7 +1116,7 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
         <EmptyState
           icon={<Shield className="w-5 h-5" />}
           title="No Staff Members Yet"
-          subtitle="Add tailors or helpers to track piecework wages, advances, and closed cycles."
+          subtitle="Open Chat with a trusted contact and send a Helper Request to add staff here."
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2 md:gap-3">
@@ -1148,34 +1144,21 @@ export const StaffPage: React.FC<{ helperMode?: boolean }> = ({ helperMode = fal
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="text-right">
-                    <span
-                      className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
-                        netBalance === 0
-                          ? 'bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)]'
-                          : netBalance > 0
-                          ? 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)]'
-                          : 'bg-[var(--tsm-error-container)] text-[var(--tsm-error)]'
-                      }`}
-                    >
-                      {netBalance === 0 ? 'Settled' : formatCompactAmount(netBalance)}
-                    </span>
-                    <div className="text-[9px] text-[var(--tsm-on-surface-variant)] mt-0.5">
-                      Open wages ›
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openEmpModal(emp);
-                    }}
-                    className="w-7 h-7 rounded-lg bg-[var(--tsm-surface-variant)] flex items-center justify-center cursor-pointer hover:text-[var(--tsm-primary)]"
-                    aria-label={`Edit ${emp.name}`}
+                <div className="text-right shrink-0">
+                  <span
+                    className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold tabular-nums ${
+                      netBalance === 0
+                        ? 'bg-[var(--tsm-tertiary-container)] text-[var(--tsm-tertiary)]'
+                        : netBalance > 0
+                        ? 'bg-[var(--tsm-primary-container)] text-[var(--tsm-primary)]'
+                        : 'bg-[var(--tsm-error-container)] text-[var(--tsm-error)]'
+                    }`}
                   >
-                    <Pencil className="w-3.5 h-3.5" />
-                  </button>
+                    {netBalance === 0 ? 'Settled' : formatCompactAmount(netBalance)}
+                  </span>
+                  <div className="text-[9px] text-[var(--tsm-on-surface-variant)] mt-0.5">
+                    Open wages ›
+                  </div>
                 </div>
               </div>
             );
