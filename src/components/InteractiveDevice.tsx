@@ -454,22 +454,18 @@ export default function InteractiveDevice({ children }: InteractiveDeviceProps) 
   const totalIncome = totalCost + potentialProfit;
 
   return (
-    <div id="tailor-app-simulator" className="w-full text-left space-y-12 lg:space-y-14">
-      {/* TOP ROW: Equal-height side-by-side Hero + Live App Preview */}
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-10 md:gap-10 lg:gap-14 items-stretch w-full">
+    <div id="tailor-app-simulator" className="w-full text-left space-y-10 lg:space-y-12">
+      {/* TOP ROW: Straight top-aligned side-by-side Hero + Phone Preview */}
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_auto] gap-10 md:gap-10 lg:gap-14 items-start w-full">
         {/* 1. HERO CONTENT COLUMN */}
         {children && (
-          <div className="min-w-0 w-full flex flex-col justify-center">
+          <div className="min-w-0 w-full flex flex-col justify-start">
             {children}
           </div>
         )}
 
         {/* 2. SIMULATED DEVICE (RIGHT COLUMN ON TABLET & DESKTOP) */}
-        <div className="flex flex-col items-center justify-center shrink-0 w-full md:w-[306px] lg:w-[340px] mx-auto md:mx-0">
-          <span className="text-[10px] font-mono uppercase tracking-widest text-brand-gold font-bold mb-3 flex items-center gap-1.5 bg-brand-gold/10 px-3 py-1 rounded-full">
-            <Smartphone className="w-3.5 h-3.5" />
-            <span>Live App Preview</span>
-          </span>
+        <div className="flex flex-col items-center justify-start shrink-0 w-full md:w-[306px] lg:w-[340px] mx-auto md:mx-0">
           <div className="relative group shrink-0 w-[340px] h-[690px] md:w-[306px] md:h-[621px] lg:w-[340px] lg:h-[690px] flex items-center justify-center">
             <div className="relative shrink-0 md:scale-[0.9] lg:scale-100 origin-center">
               <div className="absolute -inset-1 rounded-[42px] bg-gradient-to-tr from-brand-gold via-brand-slate to-brand-moss opacity-15 blur-lg group-hover:opacity-25 transition duration-1000"></div>

@@ -74,16 +74,11 @@ function SupportWebsite() {
         onInstallClick={handleApkDownload}
       />
 
-      <section id="home" className="pt-28 lg:pt-32 pb-16 lg:pb-20 bg-brand-cream border-b border-brand-gold/20 scroll-mt-16">
+      <section id="home" className="pt-24 lg:pt-24 pb-14 lg:pb-16 bg-brand-cream border-b border-brand-gold/20 scroll-mt-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <InteractiveDevice>
-            <div className="w-full max-w-2xl text-left flex flex-col justify-center gap-5 sm:gap-6">
-              <div className="inline-flex self-start items-center gap-1.5 px-3 py-1 bg-brand-gold/10 border border-brand-gold/30 rounded-full text-[11px] font-mono font-bold text-brand-gold uppercase tracking-wider">
-                <Scissors className="w-3.5 h-3.5" />
-                <span>Android App &amp; Web App</span>
-              </div>
-
-              <h1 className="font-serif text-4xl sm:text-5xl md:text-[2.75rem] lg:text-[3.5rem] font-extrabold tracking-tight text-brand-charcoal leading-[1.08]">
+            <div className="w-full max-w-2xl text-left flex flex-col justify-start gap-5 sm:gap-6 lg:gap-7">
+              <h1 className="font-serif text-4xl sm:text-5xl md:text-[2.75rem] lg:text-[3.5rem] font-extrabold tracking-tight text-brand-charcoal leading-[1.06] -mt-1">
                 Everything Your <span className="text-brand-gold italic">Tailoring Shop</span> Needs in One App.
               </h1>
 
